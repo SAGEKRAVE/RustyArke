@@ -96,7 +96,9 @@ pub use arke_formats::{
     design, epub, exif, highlight, markdown, office, photo_header, raw, text, text_lines,
 };
 
+pub mod addrcmd;
 pub mod archive;
+pub mod batch_rename;
 pub mod collate;
 pub mod disk_usage;
 pub mod folder_size_cache;

@@ -21,10 +21,14 @@ Tracks all modules ported, adapted, or skipped from `rustyfiles` into **RustyArk
 | Folder organizing rules (`crates/core/src/organize.rs`) | `crates/rf-core/src/organize/` & `rf-win/src/organize.rs` @ `e33accb2` | Conditions (name/ext/category/size/age), preview plan before apply, undoable moves, never permanently deletes, never overwrites, auto-run OFF by default. |
 | Disk usage & treemap (`crates/core/src/disk_usage.rs`, `treemap.rs`) | `crates/rf-core/src/treemap.rs` & `rf-win/src/diskusage.rs` @ `e33accb2` | Squarified treemap layout + background `DiskTree` walk (Logical & OnDisk metrics, skips symlinks/reparse points). |
 | Command palette & rebindable shortcuts | `crates/rf-app/src/{command_palette.rs, keymap_editor.rs}` @ `e33accb2` | Kept Arke's existing `crates/app/src/commands.rs` (`Ctrl+Shift+P` command palette & `Settings::shortcuts` editor). |
+| Address-bar commands (`crates/core/src/addrcmd.rs`) | `crates/rf-core/src/addrcmd.rs` @ `e33accb2` | Pure command/place decision rules; real place always wins, URLs excluded, `address_commands` setting **OFF by default**. |
+| Batch rename engine (`crates/core/src/batch_rename.rs`) | `crates/rf-core/src/rename.rs` @ `e33accb2` | Pattern/find-replace/case/prefix-suffix computation + collision & invalid-char validation; complements Arke's inline multi-rename. |
 
 ## Skipped Modules
 | Feature / Crate | Source | Reason |
 |---|---|---|
 | GPUI fork (`gpui-pre-windows`) | `gelenmedya/gpui-pre-windows` | Stayed on Arke's `gpui-pre =0.3.14` + `third_party/patches/` (newer Zed snapshot, avoids git dependency). |
 | DirectLook separate process | `crates/rf-app/src/look/` | Arke's Quick Look already supports broader document formats (Office, Markdown, syntax highlighting, PDF, archives, video host). |
+| 49-language JSON locales | `crates/rf-app/locales/*.json` | Skipped per user decision; rustyfiles keys by FNV-1a hashes of Turkish strings whereas Arke uses `rust-i18n` YAML keys (11 complete languages). |
+| Grid/List/Card views & grouping, Home page extras, Speed test UI | `crates/rf-app/src/{folder_view.rs, bench_view.rs}` | Kept Arke's existing `Details`/`List`/`Icons`/`Columns`/`Photos` views, `Home` + MTP/WPD phones, and `arke --bench` CLI suite. |
 | Dock, HyperGlass, HyperDownload, `rustdecoder`/`filmcraft`, `rf-dialog`, `rf-shellguard`, Velopack, macOS | Various | Out of scope or violates Section 5 security/stability rules. |
