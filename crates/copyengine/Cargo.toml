@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+arke-core.workspace = true
 parking_lot = "0.12"
 thiserror = "2"
 

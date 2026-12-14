@@ -5,7 +5,6 @@
 use std::collections::{HashMap, VecDeque};
 use std::fs::{self, File};
 use std::io::{self, Read};
-use std::os::windows::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf, Prefix};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -689,7 +688,7 @@ fn is_plain_local_path(path: &Path) -> bool {
         return false;
     };
     let root = format!("{}:\\", letter as char);
-    let w: Vec<u16> = root.encode_utf16().chain(std::iter::once(0)).collect();
+    let w = arke_core::wide(&root);
     // SAFETY: `w` is a NUL-terminated UTF-16 drive root string.
     let dtype = unsafe { GetDriveTypeW(PCWSTR(w.as_ptr())) };
     dtype == DRIVE_FIXED || dtype == DRIVE_REMOVABLE
@@ -754,11 +753,7 @@ fn long_path(path: &Path) -> PathBuf {
 }
 
 fn wide_long(path: &Path) -> Vec<u16> {
-    long_path(path)
-        .as_os_str()
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect()
+    arke_core::wide(long_path(path))
 }
 
 #[cfg(test)]

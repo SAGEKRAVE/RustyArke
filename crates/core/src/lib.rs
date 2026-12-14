@@ -103,6 +103,7 @@ pub mod collate;
 pub mod disk_usage;
 pub mod folder_size_cache;
 pub mod git_status;
+pub mod import_arke;
 pub mod organize;
 pub mod tags;
 pub mod treemap;
