@@ -934,6 +934,7 @@ impl Explorer {
             key: None,
             pin: None,
         });
+        entries.push(item("Disk usage", None, C::DiskUsage));
         entries.push(item(
             lab("copy_path", t!("menu.copy_path")),
             None,

@@ -255,6 +255,16 @@ impl Explorer {
                 }
                 cx.notify();
             }
+            C::DiskUsage => {
+                let target = targets
+                    .iter()
+                    .find(|(_, is_dir)| *is_dir)
+                    .map(|(p, _)| p.clone())
+                    .or_else(|| self.current_path().map(std::path::Path::to_path_buf));
+                if let Some(root) = target {
+                    crate::workspace::disk_usage_modal::open(root, cx);
+                }
+            }
             C::OpenFileLocation => {
                 if let Some((path, false)) = targets.first().cloned() {
                     let shell = Arc::clone(&self.services.shell);
