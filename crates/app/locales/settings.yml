@@ -3309,6 +3309,10 @@ settings.about_legal:
   th: "RustyArke เป็นซอฟต์แวร์เสรีภายใต้ AGPL-3.0 และไม่มีการรับประกันใด ๆ"
 settings.about_features:
   en: "Merged features"
+settings.show_git_status:
+  en: "Show Git status"
+settings.show_git_status_desc:
+  en: "Read-only Git status for repositories (no network calls)"
 settings.source_code:
   en: "Source code"
   zh-TW: "原始碼"

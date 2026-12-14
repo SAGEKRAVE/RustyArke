@@ -88,6 +88,20 @@ on_off_row!(
     "folder-sizes",
     folder_sizes
 );
+on_off_line!(
+    address_commands,
+    t!("settings.address_commands"),
+    Some(t!("settings.address_commands_desc")),
+    "address-commands",
+    address_commands
+);
+on_off_line!(
+    show_git_status,
+    t!("settings.show_git_status"),
+    Some(t!("settings.show_git_status_desc")),
+    "show-git-status",
+    show_git_status
+);
 
 /// "Show thumbnails"; network locations have a line of their own under it.
 pub(super) fn thumbnails(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {

@@ -1094,6 +1094,22 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["rename"])
     .holds(on_off!(warn_extension_change)),
+    Row::new(
+        (P::Browsing, G::Clicking, 30),
+        "address-commands",
+        "settings.address_commands",
+        files::address_commands,
+    )
+    .words(&["address bar", "command", "terminal", "run"])
+    .holds(on_off!(address_commands)),
+    Row::new(
+        (P::Browsing, G::Clicking, 40),
+        "show-git-status",
+        "settings.show_git_status",
+        files::show_git_status,
+    )
+    .words(&["git", "status", "repository"])
+    .holds(on_off!(show_git_status)),
     // Search.
     Row::new(
         (P::Search, G::SearchTop, 10),

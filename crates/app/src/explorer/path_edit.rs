@@ -160,7 +160,12 @@ impl Explorer {
         }
         // Not a path (cmd, powershell, wt, `code .`, ...): run it in the current folder, like
         // Explorer.
-        if let Some(command) = self.command_in_path_bar(&text) {
+        if crate::settings::SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .address_commands
+            && let Some(command) = self.command_in_path_bar(&text)
+        {
             // `Control Panel\Network and Internet`: the first word has no path character, but
             // the text may be a place of the shell's own, which only the shell can tell (#504).
             if command.contains('\\') && !self.path_bar.on_home() {
