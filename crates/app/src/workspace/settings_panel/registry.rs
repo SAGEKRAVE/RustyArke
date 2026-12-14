@@ -1295,6 +1295,12 @@ pub(super) static ROWS: &[Row] = &[
         about::header,
     ),
     Row::new(
+        (P::About, G::AboutRows, 5),
+        "about-features",
+        "settings.about_features",
+        about::features,
+    ),
+    Row::new(
         (P::About, G::AboutRows, 10),
         "update",
         "update.title",

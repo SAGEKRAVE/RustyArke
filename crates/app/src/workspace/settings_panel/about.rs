@@ -24,6 +24,98 @@ pub(super) fn header(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement
     about_header()
 }
 
+/// Dedicated Features card with tabs explaining what came from Arke vs rustyfiles.
+pub(super) fn features(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let show_rf = p.panel.expanded.contains("features-rf");
+    let items: &[(&str, &str)] = if show_rf {
+        &[
+            ("Fast parallel copy engine", "CopyFile2-based multi-threaded small-file copy, speed cap, atomic replace, and VerifyMode (Off / Quick / Full)"),
+            ("Extended archive engine", "Pure-Rust RAR (rarchive), ISO 9660 / UDF (hadris), .zip editing, zip-bomb limits, and Zone.Identifier propagation"),
+            ("Colour tags & folder size cache", "Local JSON colour tags and persistent folder-size + size-on-disk cache across restarts"),
+            ("Git status & batch rename", "Read-only git status --porcelain=v2 parser and pattern/case/collision-checked batch rename engine"),
+            ("Organizing rules & disk usage", "Rule-based file organization (preview + undoable) and background squarified treemap disk usage"),
+            ("Address-bar commands", "Optional opt-in command execution (cmd, powershell, wt, code .); off by default"),
+        ]
+    } else {
+        &[
+            ("GPU-rendered UI & workspaces", "GPUI architecture with vertical tab sidebar, pinned tabs, named workspaces, split view, and folder compare"),
+            ("Whole-disk NTFS index & search", "Optional rustyarke-indexd MFT + USN journal service, fuzzy matching, and content search (PDF / Office / code)"),
+            ("Quick Look & preview pane", "Spacebar Quick Look and preview pane for PDF, Office documents, Markdown, syntax-highlighted code, and archives"),
+            ("Parallel ZIP & Recycle Bin", "Fast multi-worker ZIP extractor and parallel Recycle Bin purge with safe Windows Shell fallbacks"),
+            ("Privacy, updates & uninstall", "No telemetry, 24h update check (no silent install), Never connect to the internet switch, and clean uninstaller"),
+            ("Accessibility & Windows integration", "Screen-reader support, jump list, tray, safe USB eject, and side-by-side isolated CLSID / pipes"),
+        ]
+    };
+
+    let tab_btn = |id: &'static str, label: &'static str, active: bool, target_rf: bool| {
+        div()
+            .id(id)
+            .px(theme::s_12())
+            .py(theme::s_4())
+            .rounded(theme::r_4())
+            .text_size(theme::fs_12())
+            .font_weight(if active { theme::FW_STRONG } else { gpui::FontWeight::NORMAL })
+            .when(active, |d| d.bg(theme::surface()))
+            .text_color(if active { theme::text() } else { theme::text_muted() })
+            .cursor_pointer()
+            .on_click(cx.listener(move |panel, _: &ClickEvent, _, cx| {
+                if target_rf {
+                    panel.expanded.insert("features-rf");
+                } else {
+                    panel.expanded.remove("features-rf");
+                }
+                cx.notify();
+            }))
+            .child(label)
+    };
+
+    div()
+        .px(theme::s_16())
+        .py(theme::s_12())
+        .flex()
+        .flex_col()
+        .gap(theme::s_12())
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(theme::s_8())
+                .child(
+                    div()
+                        .text_size(theme::fs_13())
+                        .font_weight(theme::FW_STRONG)
+                        .child("Merged features"),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .gap(theme::s_4())
+                        .child(tab_btn("features-tab-arke", "From Arke (Base)", !show_rf, false))
+                        .child(tab_btn("features-tab-rf", "From rustyfiles (Ported)", show_rf, true)),
+                ),
+        )
+        .children(items.iter().map(|(title, desc)| {
+            div()
+                .flex()
+                .flex_col()
+                .gap(theme::s_2())
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .font_weight(theme::FW_STRONG)
+                        .child(*title),
+                )
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_muted())
+                        .child(*desc),
+                )
+        }))
+        .into_any_element()
+}
+
 pub(super) fn settings_file(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     card(
         Icon::FileExt,
@@ -168,7 +260,7 @@ fn about_header() -> AnyElement {
                     div()
                         .text_size(theme::fs_20())
                         .font_weight(theme::FW_STRONG)
-                        .child("Arke"),
+                        .child("RustyArke"),
                 )
                 .child(
                     div()
@@ -187,24 +279,8 @@ fn about_header() -> AnyElement {
                             .into_owned(),
                         ),
                 )
-                .child(about_legal())
-                .child(about_star()),
+                .child(about_legal()),
         )
-        .into_any_element()
-}
-
-/// "Star Arke on GitHub": only opens the repository in the browser. Nothing is recorded and
-/// nothing depends on it.
-fn about_star() -> AnyElement {
-    // A row of its own so the button keeps its width instead of filling the column.
-    div()
-        .pt(theme::s_8())
-        .flex()
-        .child(text_button(
-            "about-star",
-            t!("settings.star_on_github"),
-            |_, _, cx| super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx),
-        ))
         .into_any_element()
 }
 

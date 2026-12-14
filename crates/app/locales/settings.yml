@@ -3296,7 +3296,7 @@ settings.version_line:
   ko: "버전 %{version}"
   th: "เวอร์ชัน %{version}"
 settings.about_legal:
-  en: "Arke is free software under the AGPL-3.0 and comes with no warranty."
+  en: "RustyArke is free software under the AGPL-3.0 and comes with no warranty."
   zh-TW: "Arke 是採用 AGPL-3.0 授權的自由軟體，不提供任何擔保。"
   zh-CN: "Arke 是采用 AGPL-3.0 许可证的自由软件，不提供任何担保。"
   de: Arke ist freie Software unter der AGPL-3.0 und wird ohne Gewährleistung bereitgestellt.
@@ -3307,6 +3307,8 @@ settings.about_legal:
   fr: "Arke est un logiciel libre sous licence AGPL-3.0 et est fourni sans aucune garantie."
   ko: "Arke는 AGPL-3.0에 따른 자유 소프트웨어이며 어떠한 보증도 제공하지 않습니다."
   th: "Arke เป็นซอฟต์แวร์เสรีภายใต้ AGPL-3.0 และไม่มีการรับประกันใด ๆ"
+settings.about_features:
+  en: "Merged features"
 settings.source_code:
   en: "Source code"
   zh-TW: "原始碼"
@@ -4019,7 +4021,7 @@ settings.start_menu:
   th: "แสดง Arke ในเมนูเริ่ม"
 # ─── Uninstall (Settings > About, arke --uninstall)
 uninstall.title:
-  en: "Remove Arke from this PC"
+  en: "Remove RustyArke from this PC"
   zh-TW: "從這台電腦移除 Arke"
   zh-CN: "从这台电脑卸载 Arke"
   de: Arke von diesem PC entfernen
@@ -4055,7 +4057,7 @@ uninstall.button:
   ko: "제거…"
   th: "ถอดออก…"
 uninstall.confirm_title:
-  en: "Remove Arke from this PC?"
+  en: "Remove RustyArke from this PC?"
   zh-TW: "要從這台電腦移除 Arke 嗎？"
   zh-CN: "要从这台电脑卸载 Arke 吗？"
   de: Arke von diesem PC entfernen?
