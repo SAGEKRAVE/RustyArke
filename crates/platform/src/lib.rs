@@ -21,6 +21,7 @@
 )]
 pub mod disc;
 pub mod error;
+pub mod git;
 pub mod hotkey;
 pub mod http;
 #[cfg(target_os = "linux")]

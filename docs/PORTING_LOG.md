@@ -15,6 +15,9 @@ Tracks all modules ported, adapted, or skipped from `rustyfiles` into **RustyArk
 |---|---|---|
 | Fast copy engine (`crates/copyengine`) | `crates/rf-win/src/fastcopy.rs` @ `e33accb2` | Placed behind `CopyEngine` trait; added `VerifyMode::{Off, Quick, Full}`, speed cap, atomic replace, `// SAFETY:` comments, `parking_lot::Mutex`, `proptest` + fault-injection tests; wired into `arke_platform::windows::fast_copy::engine()`. |
 | Archive engine extensions (`crates/core/src/archive/{rar,iso,edit,safety}.rs`) | `crates/rf-archive/src/{rar,own,iso,edit}.rs` @ `e33accb2` | Added pure-Rust RAR (`rarchive`), ISO 9660/UDF (`hadris-iso`/`hadris-udf`), `.zip` editing (`zip_add`/`zip_delete`/`zip_rename`/`zip_create_dir`), zip-bomb limits (`100x` / `16 GiB`), path-traversal/ADS validation, and `Zone.Identifier` propagation; kept Arke's faster parallel ZIP extractor. |
+| Colour tags (`crates/core/src/tags.rs`) | `crates/rf-app/src/tags.rs` @ `e33accb2` | Local JSON store (`TagStore`, `TagColor`, atomic save/load). |
+| Folder size cache (`crates/core/src/folder_size_cache.rs`) | `crates/rf-win/src/foldersize.rs` @ `e33accb2` | Persistent bounded cache of logical + size-on-disk folder measurements across restarts. |
+| Git status (`crates/core/src/git_status.rs`, `crates/platform/src/git.rs`) | `crates/rf-win/src/git.rs` @ `e33accb2` | Read-only `porcelain=v2 -z` parser + safe `git` runner (disables smudge/process filters & network fetches, 0 `unsafe`). |
 
 ## Skipped Modules
 | Feature / Crate | Source | Reason |

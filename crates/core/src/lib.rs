@@ -98,6 +98,9 @@ pub use arke_formats::{
 
 pub mod archive;
 pub mod collate;
+pub mod folder_size_cache;
+pub mod git_status;
+pub mod tags;
 pub mod compare;
 pub mod content;
 pub mod dirsize;
