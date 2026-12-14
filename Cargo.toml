@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/core",
+    "crates/copyengine",
     "crates/formats",
     "crates/app",
     "crates/indexd",
@@ -46,6 +47,7 @@ ureq = { version = "3.5", default-features = false, features = ["rustls", "platf
 # (`linux/thumbnailer.rs`); already in the lock file
 md5 = "0.8"
 arke-core = { path = "crates/core" }
+copyengine = { path = "crates/copyengine" }
 arke-formats = { path = "crates/formats" }
 arke-indexd = { path = "crates/indexd" }
 arke-notes = { path = "crates/notes" }

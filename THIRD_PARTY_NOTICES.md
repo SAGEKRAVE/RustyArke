@@ -98,6 +98,14 @@ versions), loaded or run at run time as part of the operating system.
 The folder handler registration (`Folder\shell\open` / `explore` with an empty `DelegateExecute`, the
 Win+E class) and the stand-in shell window that receives "Show in folder" selections follow the design
 of the Files app's launcher (`Files.App.Launcher`, https://github.com/files-community/Files). Arke
+includes no code from Files.
+
+## rustyfiles (MIT), ported components
+
+- License: MIT (`Copyright (c) 2026 Özer Güzel (gelenmedya)`)
+- Source: <https://github.com/gelenmedya/rustyfiles> (`e33accb25beb4a9f4422ac07b47e244018f9e021`)
+
+- `crates/copyengine/src/win.rs`: adapted from `crates/rf-win/src/fastcopy.rs` (`e33accb25beb4a9f4422ac07b47e244018f9e021`).
 contains no code from it; the implementation is written from the documented shell interfaces.
 
 Copyright (c) Files Community. Licensed under the MIT License.

@@ -11,7 +11,9 @@ Tracks all modules ported, adapted, or skipped from `rustyfiles` into **RustyArk
 | Update check interval & silent install | Changed `CHECK_EVERY_SECS` from `50 * 60` (50 min) to `24 * 60 * 60` (24h); set `update_auto` default to `false` (no silent background download/install); added `never_connect_internet` master switch in Settings. | Done |
 
 ## Ported Modules
-*(Entries added as each module is ported in Phase 3+)*
+| Feature / Crate | Source File & Commit | Changes & Notes |
+|---|---|---|
+| Fast copy engine (`crates/copyengine`) | `crates/rf-win/src/fastcopy.rs` @ `e33accb2` | Placed behind `CopyEngine` trait; added `VerifyMode::{Off, Quick, Full}`, speed cap, atomic replace, `// SAFETY:` comments, `parking_lot::Mutex`, `proptest` + fault-injection tests; wired into `arke_platform::windows::fast_copy::engine()`. |
 
 ## Skipped Modules
 | Feature / Crate | Source | Reason |

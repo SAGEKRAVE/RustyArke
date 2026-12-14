@@ -106,6 +106,12 @@ pub(crate) fn enabled() -> bool {
     ENABLED.load(Ordering::Relaxed)
 }
 
+/// Returns the [`copyengine::CopyEngine`] backend for fast local transfers.
+pub fn engine() -> &'static dyn copyengine::CopyEngine {
+    static ENGINE: copyengine::win::FastCopyEngine = copyengine::win::FastCopyEngine;
+    &ENGINE
+}
+
 /// Most threads copying at once. Past this they mostly wait on the drive and on antivirus.
 const MAX_THREADS: usize = 8;
 /// Most threads copying at once when an end is on the network: four took 2,000 small files to a
