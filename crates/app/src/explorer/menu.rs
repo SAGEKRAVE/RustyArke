@@ -279,6 +279,8 @@ pub(crate) enum MenuCommand {
     FreeUpSpace,
     /// Put the targets on the shelf.
     AddToShelf,
+    /// Assign or clear a local colour tag on the selected items.
+    Tag(Option<arke_core::tags::TagColor>),
     /// Split view, from the pane row's "⋯": synchronized browsing on or off.
     ToggleSync,
     /// Split view, from the pane row's "⋯": compare the two folders, or stop.

@@ -478,6 +478,17 @@ impl Explorer {
                 Some(press),
                 rename_box_h(self.row_height()),
             ))
+            .children(
+                self.current_path()
+                    .and_then(|dir| crate::tags::get(&dir.join(&*entry.name)))
+                    .map(|color| {
+                        div()
+                            .size(px(8.))
+                            .rounded_full()
+                            .flex_none()
+                            .bg(gpui::rgb(color.rgb_hex()))
+                    }),
+            )
             .children(super::super::compare::compare_badge(
                 self.compare_mark(&entry.name),
             ))

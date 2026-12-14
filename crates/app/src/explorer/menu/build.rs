@@ -916,6 +916,24 @@ impl Explorer {
             Some("Ctrl+Shift+A"),
             C::AddToShelf,
         ));
+        let mut tag_items: Vec<MenuEntry> = arke_core::tags::TagColor::ALL
+            .iter()
+            .map(|&color| item(color.label(), None, C::Tag(Some(color))))
+            .collect();
+        tag_items.push(MenuEntry::Separator);
+        tag_items.push(item("Clear tag", None, C::Tag(None)));
+        entries.push(MenuEntry::Submenu {
+            label: "Colour tag".into(),
+            access: None,
+            enabled: true,
+            icon: None,
+            glyph: None,
+            children: tag_items,
+            shell: false,
+            lazy: None,
+            key: None,
+            pin: None,
+        });
         entries.push(item(
             lab("copy_path", t!("menu.copy_path")),
             None,
