@@ -77,6 +77,42 @@ update.auto:
   fr: "Mettre à jour automatiquement"
   ko: "자동으로 업데이트"
   th: "อัปเดตอัตโนมัติ"
+update.never_connect:
+  en: Never connect to the internet
+  zh-TW: 永不連線至網際網路
+  zh-CN: 永不连接到互联网
+  de: Nie mit dem Internet verbinden
+  es: No conectarse nunca a Internet
+  pt-BR: Nunca conectar à internet
+  ja: インターネットに接続しない
+  ru: "Никогда не подключаться к интернету"
+  fr: "Ne jamais se connecter à Internet"
+  ko: "인터넷에 연결하지 않음"
+  th: "ไม่เชื่อมต่ออินเทอร์เน็ต"
+update.never_connect_desc:
+  en: "Blocks all outbound network connections including update checks and downloads"
+  zh-TW: "封鎖所有連外網路連線，包含更新檢查與下載"
+  zh-CN: "阻止所有出站网络连接，包括更新检查和下载"
+  de: "Blockiert alle ausgehenden Netzwerkverbindungen einschließlich Update-Prüfungen und Downloads"
+  es: "Bloquea todas las conexiones de red salientes, incluidas las comprobaciones y descargas de actualizaciones"
+  pt-BR: "Bloqueia todas as conexões de rede de saída, incluindo verificações e downloads de atualizações"
+  ja: "更新の確認やダウンロードを含むすべての外部ネットワーク接続をブロックします"
+  ru: "Блокирует все исходящие сетевые подключения, включая проверку и загрузку обновлений"
+  fr: "Bloque toutes les connexions réseau sortantes, y compris la recherche et le téléchargement de mises à jour"
+  ko: "업데이트 확인 및 다운로드를 포함한 모든 외부 네트워크 연결을 차단합니다"
+  th: "บล็อกการเชื่อมต่อเครือข่ายขาออกทั้งหมด รวมถึงการตรวจสอบและดาวน์โหลดการอัปเดต"
+update.offline_blocked:
+  en: "Disabled by 'Never connect to the internet'"
+  zh-TW: "已由「永不連線至網際網路」停用"
+  zh-CN: "已由“永不连接到互联网”禁用"
+  de: "Deaktiviert durch „Nie mit dem Internet verbinden“"
+  es: "Desactivado por 'No conectarse nunca a Internet'"
+  pt-BR: "Desativado por 'Nunca conectar à internet'"
+  ja: "「インターネットに接続しない」により無効"
+  ru: "Отключено параметром «Никогда не подключаться к интернету»"
+  fr: "Désactivé par « Ne jamais se connecter à Internet »"
+  ko: "'인터넷에 연결하지 않음'으로 인해 비활성화됨"
+  th: "ปิดใช้งานโดย 'ไม่เชื่อมต่ออินเทอร์เน็ต'"
 update.auto_desc:
   en: "Checks about once an hour and downloads in the background; installs the next time Arke restarts"
   zh-TW: "大約每小時檢查一次並在背景下載，下次 Arke 重新啟動時安裝"

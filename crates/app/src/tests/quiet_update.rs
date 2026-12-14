@@ -123,7 +123,10 @@ fn downloaded(version: &str) -> PathBuf {
 fn fake_host(cx: &mut VisualTestContext) -> Arc<FakeHost> {
     let host = Arc::new(FakeHost::default());
     let dyn_host: Arc<dyn Host> = Arc::clone(&host) as Arc<dyn Host>;
-    cx.update(|_, cx| update_quiet::set_host_for_test(dyn_host, cx));
+    cx.update(|_, cx| {
+        SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.update_auto = true, cx));
+        update_quiet::set_host_for_test(dyn_host, cx);
+    });
     host
 }
 
@@ -497,7 +500,10 @@ fn with_automatic_updates_off_it_is_offered_by_hand(cx: &mut TestAppContext) {
 fn fake_host_app(cx: &mut TestAppContext) -> Arc<FakeHost> {
     let host = Arc::new(FakeHost::default());
     let dyn_host: Arc<dyn Host> = Arc::clone(&host) as Arc<dyn Host>;
-    cx.update(|cx| update_quiet::set_host_for_test(dyn_host, cx));
+    cx.update(|cx| {
+        SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.update_auto = true, cx));
+        update_quiet::set_host_for_test(dyn_host, cx);
+    });
     host
 }
 

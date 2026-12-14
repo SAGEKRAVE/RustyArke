@@ -173,13 +173,10 @@ pub(crate) fn mark_resident(resident: bool, background: bool) {
     HEAD_START.store(resident && background, Ordering::Relaxed);
 }
 
-/// Automatic updates are on and this copy can update itself.
+/// Automatic updates are on, online mode is allowed, and this copy can update itself.
 fn enabled(cx: &mut App) -> bool {
-    crate::settings::SettingsStore::global(cx)
-        .read(cx)
-        .settings
-        .update_auto
-        && host(cx).can_update()
+    let s = &crate::settings::SettingsStore::global(cx).read(cx).settings;
+    !s.never_connect_internet && s.update_auto && host(cx).can_update()
 }
 
 /// Whether the update in [`UpdateState`] is the background download's while it runs or waits

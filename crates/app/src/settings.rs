@@ -1213,6 +1213,7 @@ pub(crate) struct Settings {
     /// and the last check time (Unix seconds).
     pub(crate) update_channel_choice: Option<crate::build_info::Channel>,
     pub(crate) update_auto: bool,
+    pub(crate) never_connect_internet: bool,
     pub(crate) update_checked: Option<u64>,
     /// The update whose notice bar was closed (`Some("0.4.0")`): it doesn't come back for that
     /// version, only for a newer one.
@@ -1399,7 +1400,8 @@ impl Default for Settings {
             shortcuts: std::collections::BTreeMap::new(),
             recent_commands: Vec::new(),
             update_channel_choice: None,
-            update_auto: true,
+            update_auto: false,
+            never_connect_internet: false,
             update_checked: None,
             update_dismissed: None,
             update_route: String::new(),

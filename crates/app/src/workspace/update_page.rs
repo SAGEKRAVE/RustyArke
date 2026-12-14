@@ -153,10 +153,21 @@ fn body(
             update::auto_changed(cx);
         })
         .into_any_element();
+    let never_connect = crate::components::Switch::new("never-connect-internet", s.never_connect_internet)
+        .key_stop()
+        .on_toggle(|_, _, cx| {
+            set(cx, |st| st.never_connect_internet = !st.never_connect_internet);
+        })
+        .into_any_element();
     let mut out = div()
         .flex()
         .flex_col()
         .gap(theme::s_12())
+        .child(row(
+            t!("update.never_connect"),
+            Some(t!("update.never_connect_desc")),
+            never_connect,
+        ))
         .child(row(
             t!("update.channel"),
             Some(t!("update.channel_desc")),

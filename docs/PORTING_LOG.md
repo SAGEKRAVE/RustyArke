@@ -1,0 +1,21 @@
+# Porting Log
+
+Tracks all modules ported, adapted, or skipped from `rustyfiles` into **RustyArke**.
+
+- **Base**: `Koimsurai/Arke` @ `7db1aaf2412e0f65cb93cb7c0c99de43bc2f611d` (`AGPL-3.0-only`)
+- **Donor**: `gelenmedya/rustyfiles` @ `e33accb25beb4a9f4422ac07b47e244018f9e021` (`MIT`)
+
+## Security & Policy Changes
+| Item | Change | Status |
+|---|---|---|
+| Update check interval & silent install | Changed `CHECK_EVERY_SECS` from `50 * 60` (50 min) to `24 * 60 * 60` (24h); set `update_auto` default to `false` (no silent background download/install); added `never_connect_internet` master switch in Settings. | Done |
+
+## Ported Modules
+*(Entries added as each module is ported in Phase 3+)*
+
+## Skipped Modules
+| Feature / Crate | Source | Reason |
+|---|---|---|
+| GPUI fork (`gpui-pre-windows`) | `gelenmedya/gpui-pre-windows` | Stayed on Arke's `gpui-pre =0.3.14` + `third_party/patches/` (newer Zed snapshot, avoids git dependency). |
+| DirectLook separate process | `crates/rf-app/src/look/` | Arke's Quick Look already supports broader document formats (Office, Markdown, syntax highlighting, PDF, archives, video host). |
+| Dock, HyperGlass, HyperDownload, `rustdecoder`/`filmcraft`, `rf-dialog`, `rf-shellguard`, Velopack, macOS | Various | Out of scope or violates Section 5 security/stability rules. |

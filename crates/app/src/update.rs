@@ -1164,6 +1164,17 @@ impl UpdateState {
 
 /// Check for updates in the background; results go to [`UpdateState`].
 pub(crate) fn start_check(channel: Channel, cx: &mut App) {
+    if crate::settings::SettingsStore::global(cx)
+        .read(cx)
+        .settings
+        .never_connect_internet
+    {
+        UpdateState::set(
+            cx,
+            UpdateState::Failed(t!("update.offline_blocked").into_owned()),
+        );
+        return;
+    }
     if matches!(
         UpdateState::get(cx),
         UpdateState::Checking | UpdateState::Downloading(..)
@@ -1224,6 +1235,17 @@ pub(crate) fn checked(
 /// Download and swap in the new version in the background; progress and result go to
 /// [`UpdateState`].
 pub(crate) fn start_download(release: Release, cx: &mut App) {
+    if crate::settings::SettingsStore::global(cx)
+        .read(cx)
+        .settings
+        .never_connect_internet
+    {
+        UpdateState::set(
+            cx,
+            UpdateState::Failed(t!("update.offline_blocked").into_owned()),
+        );
+        return;
+    }
     // Chosen by hand: a background download or its next try stops.
     crate::update_quiet::stop(cx);
     UpdateState::set(
@@ -1504,7 +1526,10 @@ pub(crate) fn auto_changed(cx: &mut App) {
         .read(cx)
         .settings
         .clone();
-    if !settings.update_auto || !crate::update_quiet::host(cx).can_update() {
+    if settings.never_connect_internet
+        || !settings.update_auto
+        || !crate::update_quiet::host(cx).can_update()
+    {
         return;
     }
     start_check(settings.update_channel(), cx);
@@ -1523,20 +1548,20 @@ pub(crate) fn ahead_of_stable(channel: Channel, current: &str) -> Option<String>
     Some(format!("{a}.{b}.{c}"))
 }
 
-/// Least time between two automatic checks. A release can follow another within hours (0.10.0
-/// and 0.10.1 came out the same day), so Arke looks about once an hour, as VS Code does; just
-/// under the hour, so the hourly timer in `lib.rs` isn't skipped by a few seconds' drift. When
-/// many people share one address the API limit falls back to the releases feed (`check`).
-const CHECK_EVERY_SECS: u64 = 50 * 60;
+/// Least time between two automatic checks: at most once per 24 hours.
+const CHECK_EVERY_SECS: u64 = 24 * 60 * 60;
 
-/// Automatic check after startup and on the hourly timer: when enabled and at least
+/// Automatic check after startup and on the timer: when enabled, online, and at least
 /// [`CHECK_EVERY_SECS`] since the last check.
 pub(crate) fn auto_check(cx: &mut App) {
     let settings = crate::settings::SettingsStore::global(cx)
         .read(cx)
         .settings
         .clone();
-    if !settings.update_auto || build_info::RELEASES_REPO.is_empty() || package_manager().is_some()
+    if settings.never_connect_internet
+        || !settings.update_auto
+        || build_info::RELEASES_REPO.is_empty()
+        || package_manager().is_some()
     {
         return;
     }
@@ -1565,16 +1590,16 @@ fn unix_now() -> u64 {
 mod tests {
     use super::*;
 
-    /// The hourly timer checks on every tick, even one a little early, and never twice in a row
-    /// right after a check (a restart soon after starting doesn't ask GitHub again).
+    /// Automatic checks run at most once every 24 hours, and never twice in a row right after
+    /// a check (a restart soon after starting doesn't ask GitHub again).
     #[test]
-    fn automatic_checks_come_about_hourly() {
+    fn automatic_checks_come_at_most_daily() {
         let at = 1_000_000;
         assert!(check_due(None, at), "never checked");
         assert!(!check_due(Some(at), at + 60), "a minute later");
-        assert!(check_due(Some(at), at + 3600), "an hour later");
-        assert!(check_due(Some(at), at + 3590), "a tick a few seconds early");
-        assert!(check_due(Some(at), at + 20 * 3600), "after a day away");
+        assert!(!check_due(Some(at), at + 3600), "an hour later");
+        assert!(!check_due(Some(at), at + 23 * 3600), "23 hours later");
+        assert!(check_due(Some(at), at + 86_400), "24 hours later");
         // A clock set back doesn't hold checks until it catches up.
         assert!(
             check_due(Some(at), at - 3 * 86_400),
