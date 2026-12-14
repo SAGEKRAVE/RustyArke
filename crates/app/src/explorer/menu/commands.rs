@@ -265,6 +265,17 @@ impl Explorer {
                     crate::workspace::disk_usage_modal::open(root, cx);
                 }
             }
+            C::BatchRename => {
+                if let Some(dir) = self.current_path().map(std::path::Path::to_path_buf) {
+                    let names: Vec<String> = targets
+                        .iter()
+                        .filter_map(|(p, _)| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+                        .collect();
+                    if !names.is_empty() {
+                        crate::workspace::batch_rename_modal::open(dir, names, cx);
+                    }
+                }
+            }
             C::OpenFileLocation => {
                 if let Some((path, false)) = targets.first().cloned() {
                     let shell = Arc::clone(&self.services.shell);

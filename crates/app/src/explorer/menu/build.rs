@@ -935,6 +935,9 @@ impl Explorer {
             pin: None,
         });
         entries.push(item("Disk usage", None, C::DiskUsage));
+        if targets.len() >= 2 {
+            entries.push(item("Batch rename…", None, C::BatchRename));
+        }
         entries.push(item(
             lab("copy_path", t!("menu.copy_path")),
             None,

@@ -283,6 +283,8 @@ pub(crate) enum MenuCommand {
     Tag(Option<arke_core::tags::TagColor>),
     /// Open a Disk Usage treemap window for the selected folder (or current folder).
     DiskUsage,
+    /// Open the Batch Rename window for the selected items.
+    BatchRename,
     /// Split view, from the pane row's "⋯": synchronized browsing on or off.
     ToggleSync,
     /// Split view, from the pane row's "⋯": compare the two folders, or stop.

@@ -28,6 +28,7 @@ use crate::settings::{SettingsStore, TabLayout};
 use crate::theme::{self, UiFont as _};
 
 mod arrange;
+pub(crate) mod batch_rename_modal;
 pub(crate) mod disk_usage_modal;
 mod dialogs;
 mod drag_watch;
