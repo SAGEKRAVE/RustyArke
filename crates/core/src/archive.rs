@@ -27,10 +27,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 #[cfg(windows)]
 mod bsdtar;
+pub mod edit;
+mod iso;
 #[cfg(windows)]
 mod libarchive;
+mod rar;
 #[cfg(windows)]
 mod rar_sums;
+mod safety;
 mod sevenz;
 mod split;
 mod system;
@@ -263,9 +267,11 @@ pub enum ArchiveKind {
     TarZst,
     /// `.7z`, decoded in-process (sevenz-rust2).
     SevenZip,
-    /// `.rar` (RAR4 and RAR5, and the first volume of a `.partN.rar` set), read by Windows'
-    /// libarchive.
+    /// `.rar` (RAR4 and RAR5, and the first volume of a `.partN.rar` set), read in-process via
+    /// `rarchive` (falling back to Windows' libarchive for legacy RAR 1.x/2.0).
     Rar,
+    /// `.iso` (ISO 9660 + Rock Ridge + Joliet, and UDF 1.02–2.01), read in-process via `hadris-iso` / `hadris-udf`.
+    Iso,
 }
 
 impl ArchiveKind {
@@ -273,7 +279,10 @@ impl ArchiveKind {
     /// path, and multi-volume sets need the sibling files), so [`list_path`] is needed instead of
     /// [`list`].
     pub const fn needs_path(self) -> bool {
-        matches!(self, Self::TarXz | Self::TarBz2 | Self::TarZst | Self::Rar)
+        matches!(
+            self,
+            Self::TarXz | Self::TarBz2 | Self::TarZst | Self::Rar | Self::Iso
+        )
     }
 
     /// Short format name for messages.
@@ -287,6 +296,7 @@ impl ArchiveKind {
             Self::TarZst => "tar.zst",
             Self::SevenZip => "7z",
             Self::Rar => "RAR",
+            Self::Iso => "ISO",
         }
     }
 }
@@ -306,6 +316,7 @@ const SUFFIXES: &[(&str, ArchiveKind)] = &[
     (".tar", ArchiveKind::Tar),
     (".rar", ArchiveKind::Rar),
     (".7z", ArchiveKind::SevenZip),
+    (".iso", ArchiveKind::Iso),
 ];
 
 /// Most volumes looked for in a multi-volume RAR set.
@@ -554,7 +565,20 @@ pub fn extract(
             extract_tar_with_counter(gz, &read, total, None, dest, opts)
         }
         ArchiveKind::SevenZip => sevenz::extract(Source::open(file, archive, kind)?, dest, opts),
-        ArchiveKind::TarXz | ArchiveKind::TarBz2 | ArchiveKind::TarZst | ArchiveKind::Rar => {
+        ArchiveKind::Rar => {
+            drop(file);
+            match rar::extract(archive, dest, opts) {
+                Err(ArchiveError::UnsupportedMethod { .. }) => {
+                    system::extract(kind, archive, dest, opts)
+                }
+                other => other,
+            }
+        }
+        ArchiveKind::Iso => {
+            drop(file);
+            iso::extract(archive, dest, opts)
+        }
+        ArchiveKind::TarXz | ArchiveKind::TarBz2 | ArchiveKind::TarZst => {
             // Opened above only to report a missing or locked file the same way for every kind.
             drop(file);
             system::extract(kind, archive, dest, opts)
@@ -1054,6 +1078,17 @@ pub fn list_path(
     decode_legacy: &dyn Fn(&[u8]) -> String,
 ) -> Result<ArchiveListing, ArchiveError> {
     crate::fs::debug_assert_not_ui_thread("list_path", path);
+    if kind == ArchiveKind::Rar {
+        return match rar::list(path, max, decode_legacy) {
+            Err(ArchiveError::UnsupportedMethod { .. }) => {
+                system::list(kind, path, max, decode_legacy)
+            }
+            other => other,
+        };
+    }
+    if kind == ArchiveKind::Iso {
+        return iso::list(path, max);
+    }
     if kind.needs_path() {
         return system::list(kind, path, max, decode_legacy);
     }
@@ -1105,7 +1140,11 @@ pub fn list(
             return list_tar(flate2::read::GzDecoder::new(reader), max, decode_legacy);
         }
         ArchiveKind::SevenZip => return sevenz::list(reader, max, decode_legacy),
-        ArchiveKind::TarXz | ArchiveKind::TarBz2 | ArchiveKind::TarZst | ArchiveKind::Rar => {
+        ArchiveKind::TarXz
+        | ArchiveKind::TarBz2
+        | ArchiveKind::TarZst
+        | ArchiveKind::Rar
+        | ArchiveKind::Iso => {
             return Err(ArchiveError::NeedsFile {
                 format: kind.label(),
             });

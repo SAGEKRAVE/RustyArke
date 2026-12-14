@@ -106,6 +106,7 @@ includes no code from Files.
 - Source: <https://github.com/gelenmedya/rustyfiles> (`e33accb25beb4a9f4422ac07b47e244018f9e021`)
 
 - `crates/copyengine/src/win.rs`: adapted from `crates/rf-win/src/fastcopy.rs` (`e33accb25beb4a9f4422ac07b47e244018f9e021`).
+- `crates/core/src/archive/{rar.rs, iso.rs, edit.rs}`: adapted from `crates/rf-archive/src/{rar.rs, own.rs, iso.rs, edit.rs}` (`e33accb25beb4a9f4422ac07b47e244018f9e021`), using `rarchive` (MIT) and `hadris-iso` / `hadris-udf` (MIT).
 contains no code from it; the implementation is written from the documented shell interfaces.
 
 Copyright (c) Files Community. Licensed under the MIT License.

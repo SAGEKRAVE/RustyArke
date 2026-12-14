@@ -14,6 +14,7 @@ Tracks all modules ported, adapted, or skipped from `rustyfiles` into **RustyArk
 | Feature / Crate | Source File & Commit | Changes & Notes |
 |---|---|---|
 | Fast copy engine (`crates/copyengine`) | `crates/rf-win/src/fastcopy.rs` @ `e33accb2` | Placed behind `CopyEngine` trait; added `VerifyMode::{Off, Quick, Full}`, speed cap, atomic replace, `// SAFETY:` comments, `parking_lot::Mutex`, `proptest` + fault-injection tests; wired into `arke_platform::windows::fast_copy::engine()`. |
+| Archive engine extensions (`crates/core/src/archive/{rar,iso,edit,safety}.rs`) | `crates/rf-archive/src/{rar,own,iso,edit}.rs` @ `e33accb2` | Added pure-Rust RAR (`rarchive`), ISO 9660/UDF (`hadris-iso`/`hadris-udf`), `.zip` editing (`zip_add`/`zip_delete`/`zip_rename`/`zip_create_dir`), zip-bomb limits (`100x` / `16 GiB`), path-traversal/ADS validation, and `Zone.Identifier` propagation; kept Arke's faster parallel ZIP extractor. |
 
 ## Skipped Modules
 | Feature / Crate | Source | Reason |
