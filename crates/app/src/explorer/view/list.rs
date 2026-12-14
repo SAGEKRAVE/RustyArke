@@ -489,6 +489,24 @@ impl Explorer {
                             .bg(gpui::rgb(color.rgb_hex()))
                     }),
             )
+            .children(
+                self.current_path()
+                    .and_then(|dir| {
+                        crate::git_cache::badge_for(
+                            &dir.join(&*entry.name),
+                            crate::git_cache::is_enabled(),
+                        )
+                    })
+                    .map(|(label, hex)| {
+                        div()
+                            .px(theme::s_4())
+                            .rounded(theme::r_4())
+                            .text_size(theme::fs_11())
+                            .font_weight(theme::FW_STRONG)
+                            .text_color(gpui::rgb(hex))
+                            .child(label)
+                    }),
+            )
             .children(super::super::compare::compare_badge(
                 self.compare_mark(&entry.name),
             ))
