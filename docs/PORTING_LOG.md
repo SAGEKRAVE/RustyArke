@@ -18,6 +18,9 @@ Tracks all modules ported, adapted, or skipped from `rustyfiles` into **RustyArk
 | Colour tags (`crates/core/src/tags.rs`) | `crates/rf-app/src/tags.rs` @ `e33accb2` | Local JSON store (`TagStore`, `TagColor`, atomic save/load). |
 | Folder size cache (`crates/core/src/folder_size_cache.rs`) | `crates/rf-win/src/foldersize.rs` @ `e33accb2` | Persistent bounded cache of logical + size-on-disk folder measurements across restarts. |
 | Git status (`crates/core/src/git_status.rs`, `crates/platform/src/git.rs`) | `crates/rf-win/src/git.rs` @ `e33accb2` | Read-only `porcelain=v2 -z` parser + safe `git` runner (disables smudge/process filters & network fetches, 0 `unsafe`). |
+| Folder organizing rules (`crates/core/src/organize.rs`) | `crates/rf-core/src/organize/` & `rf-win/src/organize.rs` @ `e33accb2` | Conditions (name/ext/category/size/age), preview plan before apply, undoable moves, never permanently deletes, never overwrites, auto-run OFF by default. |
+| Disk usage & treemap (`crates/core/src/disk_usage.rs`, `treemap.rs`) | `crates/rf-core/src/treemap.rs` & `rf-win/src/diskusage.rs` @ `e33accb2` | Squarified treemap layout + background `DiskTree` walk (Logical & OnDisk metrics, skips symlinks/reparse points). |
+| Command palette & rebindable shortcuts | `crates/rf-app/src/{command_palette.rs, keymap_editor.rs}` @ `e33accb2` | Kept Arke's existing `crates/app/src/commands.rs` (`Ctrl+Shift+P` command palette & `Settings::shortcuts` editor). |
 
 ## Skipped Modules
 | Feature / Crate | Source | Reason |
