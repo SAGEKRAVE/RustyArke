@@ -11,4 +11,4 @@ RustyArke is built on **Arke** as its base project, with selected features porte
 ## Donor Project: rustyfiles
 - **Repository**: https://github.com/gelenmedya/rustyfiles
 - **License**: MIT
-- **Pinned Commit**: *(recorded after clone completes)*
+- **Pinned Commit**: `e33accb25beb4a9f4422ac07b47e244018f9e021`
