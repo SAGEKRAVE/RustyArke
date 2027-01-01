@@ -11,7 +11,7 @@ workspace = true
 
 [dependencies]
 arke-core.workspace = true
-parking_lot = "0.12"
+parking_lot = "0.13"
 thiserror = "2"
 
 [target.'cfg(windows)'.dependencies]
