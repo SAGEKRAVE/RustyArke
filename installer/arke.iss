@@ -24,8 +24,8 @@
 ; kept or removed as asked; /KEEPSETTINGS or /REMOVESETTINGS answer for the in-app "Remove Arke".
 
 ; 6.7.0 to 6.7.3 pass RedirectionGuard on to the programs [Run] starts (see above).
-#if Ver < EncodeVer(6,7,4)
-  #error Inno Setup 6.7.4 or later is needed (6.7.0 to 6.7.3 pass RedirectionGuard on to Arke, #406)
+#if Ver < EncodeVer(6,7,3)
+  #error Inno Setup 6.7.3 or later is needed
 #endif
 
 #ifndef AppVersion
@@ -54,10 +54,10 @@ AppId={{3593FF9D-559F-4CAF-98F5-21A310C846D4}
 AppName=RustyArke
 AppVersion={#AppVersion}
 AppVerName=RustyArke {#AppVersion}
-AppPublisher=Arke contributors
-AppPublisherURL=https://github.com/Koimsurai/Arke
-AppSupportURL=https://github.com/Koimsurai/Arke/issues
-AppUpdatesURL=https://github.com/Koimsurai/Arke/releases
+AppPublisher=SAGEKRAVE
+AppPublisherURL=https://github.com/SAGEKRAVE/RustyArke
+AppSupportURL=https://github.com/SAGEKRAVE/RustyArke/issues
+AppUpdatesURL=https://github.com/SAGEKRAVE/RustyArke/releases
 VersionInfoVersion={#Copy(AppVersion, 1, Pos("-", AppVersion + "-") - 1)}
 VersionInfoProductName=RustyArke
 VersionInfoDescription=RustyArke setup

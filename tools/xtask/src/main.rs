@@ -1522,6 +1522,36 @@ fn main() -> ExitCode {
         Some("build") => cmd_build(rest).map(|_| ()),
         Some("publish") => cmd_publish(rest),
         Some("sign-check") => cmd_sign_check(),
+        Some("keygen") => (|| -> Result<()> {
+            let dir = rest.first().context("usage: cargo xtask keygen <dir>")?;
+            let pair = minisign::KeyPair::generate_unencrypted_keypair()
+                .map_err(|e| anyhow!("keygen failed: {e}"))?;
+            let sk_line = base64::Engine::encode(
+                &base64::engine::general_purpose::STANDARD,
+                pair.sk.to_bytes(),
+            );
+            let pk_b64 = pair.pk.to_base64();
+            let out_dir = Path::new(dir);
+            std::fs::create_dir_all(out_dir)?;
+            std::fs::write(
+                out_dir.join("update.key"),
+                format!("untrusted comment: RustyArke update secret key\n{sk_line}\n"),
+            )?;
+            std::fs::write(out_dir.join("update.pub"), format!("{pk_b64}\n"))?;
+            println!("PUBLIC_KEY={pk_b64}");
+            Ok(())
+        })(),
+        Some("sign-file") => (|| -> Result<()> {
+            let file = rest
+                .first()
+                .context("usage: cargo xtask sign-file <file> <asset> <version>")?;
+            let asset = rest.get(1).context("missing <asset>")?;
+            let version = rest.get(2).context("missing <version>")?;
+            let key = signing_key()?;
+            let sig_path = sign(Path::new(file), asset, version, &key)?;
+            println!("SIGNED {}", sig_path.display());
+            Ok(())
+        })(),
         Some("gpui-patches") => gpui_patches::run(&root(), rest),
         _ => Err(anyhow!(
             "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|gpui-patches> ..."
