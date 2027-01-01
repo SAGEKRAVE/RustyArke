@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use arke_core::batch_rename::{RenameCase, RenameMode, RenameValidationError, compute_batch};
 use gpui::{
-    App, ClickEvent, Context, Entity, Render, Window, WindowBounds, WindowOptions, div,
-    prelude::*, px, size,
+    App, ClickEvent, Context, Entity, Render, Window, WindowBounds, WindowOptions, div, prelude::*,
+    px, size,
 };
 
 use crate::text_input::TextInput;
@@ -21,11 +21,7 @@ enum Tab {
 
 /// Opens a dedicated Batch Rename window for `names` inside `dir`.
 pub(crate) fn open(dir: PathBuf, names: Vec<String>, cx: &mut App) {
-    let bounds = WindowBounds::Windowed(gpui::Bounds::centered(
-        None,
-        size(px(640.), px(520.)),
-        cx,
-    ));
+    let bounds = WindowBounds::Windowed(gpui::Bounds::centered(None, size(px(640.), px(520.)), cx));
     let _ = cx.open_window(
         WindowOptions {
             window_bounds: Some(bounds),
@@ -131,7 +127,11 @@ impl Render for BatchRenameView {
                 .rounded(theme::r_4())
                 .when(active, |d| d.bg(theme::surface()))
                 .text_size(theme::fs_12())
-                .font_weight(if active { theme::FW_STRONG } else { gpui::FontWeight::NORMAL })
+                .font_weight(if active {
+                    theme::FW_STRONG
+                } else {
+                    gpui::FontWeight::NORMAL
+                })
                 .cursor_pointer()
                 .on_click(cx.listener(move |v, _: &ClickEvent, _, cx| {
                     v.tab = tab;
@@ -175,21 +175,22 @@ impl Render for BatchRenameView {
                         .flex()
                         .gap(theme::s_8())
                         .child(div().flex_1().child(self.primary_input.clone()))
-                        .when(matches!(self.tab, Tab::FindReplace | Tab::PrefixSuffix), |d| {
-                            d.child(div().flex_1().child(self.secondary_input.clone()))
-                        }),
+                        .when(
+                            matches!(self.tab, Tab::FindReplace | Tab::PrefixSuffix),
+                            |d| d.child(div().flex_1().child(self.secondary_input.clone())),
+                        ),
                 )
             })
             .when(self.tab == Tab::Case, |d| {
                 d.child(
-                    div()
-                        .flex()
-                        .gap(theme::s_8())
-                        .children([
+                    div().flex().gap(theme::s_8()).children(
+                        [
                             ("Lower", RenameCase::Lower),
                             ("Upper", RenameCase::Upper),
                             ("Title", RenameCase::Title),
-                        ].into_iter().map(|(lbl, c)| {
+                        ]
+                        .into_iter()
+                        .map(|(lbl, c)| {
                             div()
                                 .id(("br-c", c as usize))
                                 .px(theme::s_8())
@@ -203,7 +204,8 @@ impl Render for BatchRenameView {
                                     cx.notify();
                                 }))
                                 .child(lbl)
-                        })),
+                        }),
+                    ),
                 )
             })
             .child(
@@ -217,8 +219,12 @@ impl Render for BatchRenameView {
                         let (right, is_err) = match res {
                             Ok(new) => (new, false),
                             Err(RenameValidationError::Empty) => ("<empty>".to_owned(), true),
-                            Err(RenameValidationError::InvalidChars) => ("<invalid chars>".to_owned(), true),
-                            Err(RenameValidationError::Collision) => ("<collision>".to_owned(), true),
+                            Err(RenameValidationError::InvalidChars) => {
+                                ("<invalid chars>".to_owned(), true)
+                            }
+                            Err(RenameValidationError::Collision) => {
+                                ("<collision>".to_owned(), true)
+                            }
                         };
                         div()
                             .flex()
@@ -227,7 +233,11 @@ impl Render for BatchRenameView {
                             .child(old.clone())
                             .child(
                                 div()
-                                    .text_color(if is_err { gpui::rgb(0xE5484D) } else { theme::text_muted() })
+                                    .text_color(if is_err {
+                                        gpui::rgb(0xE5484D)
+                                    } else {
+                                        theme::text_muted()
+                                    })
                                     .child(format!("-> {right}")),
                             )
                     })),
@@ -253,9 +263,11 @@ impl Render for BatchRenameView {
                             .text_size(theme::fs_12())
                             .font_weight(theme::FW_STRONG)
                             .when(!has_err, |d| {
-                                d.cursor_pointer().on_click(cx.listener(|v, _: &ClickEvent, window, cx| {
-                                    v.apply(window, cx);
-                                }))
+                                d.cursor_pointer().on_click(cx.listener(
+                                    |v, _: &ClickEvent, window, cx| {
+                                        v.apply(window, cx);
+                                    },
+                                ))
                             })
                             .child("Apply"),
                     ),

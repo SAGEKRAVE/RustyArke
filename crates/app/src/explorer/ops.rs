@@ -143,6 +143,19 @@ impl UndoHistory {
     pub(crate) fn last(cx: &App) -> Option<&UndoEntry> {
         cx.try_global::<Self>()?.entries.last()
     }
+
+    /// Snapshot of all undoable operations, newest first, as `(id, verb)`.
+    pub(crate) fn snapshot(cx: &App) -> Vec<(u64, String)> {
+        cx.try_global::<Self>()
+            .map(|h| {
+                h.entries
+                    .iter()
+                    .rev()
+                    .map(|e| (e.id, e.verb.to_owned()))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
 }
 
 /// Undone operations that Ctrl+Y (or Ctrl+Shift+Z) can redo, newest last. Global like
@@ -1309,6 +1322,11 @@ impl Explorer {
 
     /// Full paths of the selection (only visible items while filtering), with their names. In
     /// search mode, the selected results, which may be in different folders.
+    /// First selected item's path, if any (for single-file tools like Checksums).
+    pub(crate) fn first_selected_path(&self) -> Option<PathBuf> {
+        self.selected_targets().into_iter().next().map(|(p, _)| p)
+    }
+
     pub(super) fn selected_targets(&self) -> Vec<(PathBuf, Arc<str>)> {
         if self.search.mode {
             return self

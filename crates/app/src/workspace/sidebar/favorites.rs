@@ -572,6 +572,94 @@ impl Sidebar {
         .into_any_element()
     }
 
+    /// The Vault row: opens the encrypted Vault page in the active tab, with a middle-click
+    /// opening a background tab and a right-click opening the section menu.
+    pub(super) fn render_vault_section(&self, cx: &mut Context<Self>) -> AnyElement {
+        let open = self.props.vault_open;
+        let menu = super::sections::section_menu(SidebarSection::Vault, cx);
+        let row_menu = menu.clone();
+        let row = div()
+            .id("open-vault")
+            .debug_selector(|| "open-vault".to_owned())
+            .a11y(gpui::Role::TreeItem, "Vault")
+            .aria_selected(open)
+            // Where the layout editor finds the section (`layout/marks.rs`).
+            .map(|d| {
+                crate::layout::marks::mark(
+                    d,
+                    crate::layout::marks::Mark::Item(crate::layout::Item::Vault),
+                )
+            })
+            .h(theme::h_row_side())
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(theme::s_4())
+            .pl(theme::s_4())
+            .pr(theme::s_8())
+            .rounded(theme::r_8())
+            .cursor_pointer()
+            .relative()
+            .when(open, |d| d.bg(theme::selection()))
+            .when(!open, |d| d.hover(|s| s.bg(theme::wash())))
+            // Same width as a tree chevron, so the icon lines up with the folders above.
+            .child(div().size(theme::s_20()).flex_none())
+            .child(
+                svg()
+                    .path(Icon::Lock.path())
+                    .size(theme::icon())
+                    .flex_none()
+                    .text_color(theme::text_muted()),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .pl(theme::s_4())
+                    .child("Vault"),
+            )
+            .on_click(self.on_window(move |this, e: &ClickEvent, window, cx| {
+                let kind = super::super::pages::PageKind::Vault;
+                if !this.ctrl_clicked_page(kind, e.modifiers(), window, cx) {
+                    this.open_vault(false, window, cx);
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Middle,
+                self.on_window(|this, e: &MouseDownEvent, window, cx| {
+                    this.open_page_in_background(
+                        super::super::pages::PageKind::Vault,
+                        e.modifiers.control,
+                        window,
+                        cx,
+                    );
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                self.on_window(move |this, e: &MouseDownEvent, _, cx| {
+                    this.open_sidebar_menu(e.position, menu.clone(), cx);
+                }),
+            );
+        self.nav_row(
+            row,
+            gpui::SharedString::from("vault"),
+            open,
+            move || super::super::sidebar_keys::NavRow {
+                depth: 0,
+                expanded: None,
+                open: std::rc::Rc::new(|this, window, cx| this.open_vault(false, window, cx)),
+                expand: None,
+                menu: Some(std::rc::Rc::new(move |_, _| row_menu.clone())),
+                pin: None,
+                section: Some(crate::layout::Item::Vault),
+            },
+            self.workspace.clone(),
+        )
+        .into_any_element()
+    }
+
     /// The box to draw for `path` while it is the favorite being renamed.
     pub(crate) fn favorite_rename_box(&self, path: &Path) -> Option<Entity<TextInput>> {
         self.favorite_rename

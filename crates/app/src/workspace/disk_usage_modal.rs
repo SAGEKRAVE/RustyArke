@@ -19,11 +19,7 @@ const PALETTE: [u32; 8] = [
 
 /// Opens a dedicated Disk Usage Treemap window for `root`.
 pub(crate) fn open(root: PathBuf, cx: &mut App) {
-    let bounds = WindowBounds::Windowed(gpui::Bounds::centered(
-        None,
-        size(px(800.), px(620.)),
-        cx,
-    ));
+    let bounds = WindowBounds::Windowed(gpui::Bounds::centered(None, size(px(800.), px(620.)), cx));
     let _ = cx.open_window(
         WindowOptions {
             window_bounds: Some(bounds),
@@ -208,38 +204,41 @@ impl Render for DiskUsageView {
                     .bg(theme::surface())
                     .rounded(theme::r_4())
                     .overflow_hidden()
-                    .children(rects.into_iter().filter(|(_, _, _, _, r)| r.w >= 4.0 && r.h >= 4.0).map(
-                        |(ix, name, bytes, is_dir, r)| {
-                            let color = PALETTE[ix % PALETTE.len()];
-                            div()
-                                .id(("du-rect", ix))
-                                .absolute()
-                                .left(px(r.x))
-                                .top(px(r.y))
-                                .w(px(r.w))
-                                .h(px(r.h))
-                                .bg(gpui::rgb(color))
-                                .rounded(theme::r_4())
-                                .p(theme::s_4())
-                                .overflow_hidden()
-                                .when(is_dir, |d| {
-                                    d.cursor_pointer().on_click(cx.listener(
-                                        move |v, _: &ClickEvent, _, cx| {
-                                            v.trail.push(ix);
-                                            cx.notify();
-                                        },
-                                    ))
-                                })
-                                .when(r.w >= 64.0 && r.h >= 24.0, |d| {
-                                    d.child(
-                                        div()
-                                            .text_size(theme::fs_11())
-                                            .text_color(gpui::rgb(0xFFFFFF))
-                                            .child(format!("{name} ({})", format_bytes(bytes))),
-                                    )
-                                })
-                        },
-                    )),
+                    .children(
+                        rects
+                            .into_iter()
+                            .filter(|(_, _, _, _, r)| r.w >= 4.0 && r.h >= 4.0)
+                            .map(|(ix, name, bytes, is_dir, r)| {
+                                let color = PALETTE[ix % PALETTE.len()];
+                                div()
+                                    .id(("du-rect", ix))
+                                    .absolute()
+                                    .left(px(r.x))
+                                    .top(px(r.y))
+                                    .w(px(r.w))
+                                    .h(px(r.h))
+                                    .bg(gpui::rgb(color))
+                                    .rounded(theme::r_4())
+                                    .p(theme::s_4())
+                                    .overflow_hidden()
+                                    .when(is_dir, |d| {
+                                        d.cursor_pointer().on_click(cx.listener(
+                                            move |v, _: &ClickEvent, _, cx| {
+                                                v.trail.push(ix);
+                                                cx.notify();
+                                            },
+                                        ))
+                                    })
+                                    .when(r.w >= 64.0 && r.h >= 24.0, |d| {
+                                        d.child(
+                                            div()
+                                                .text_size(theme::fs_11())
+                                                .text_color(gpui::rgb(0xFFFFFF))
+                                                .child(format!("{name} ({})", format_bytes(bytes))),
+                                        )
+                                    })
+                            }),
+                    ),
             )
             .child(
                 div()

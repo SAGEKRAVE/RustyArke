@@ -150,9 +150,9 @@ pub(crate) fn autostart_shortcut(appdata: &std::path::Path) -> PathBuf {
         .join("Arke.lnk")
 }
 
-/// Path of Arke's Start menu shortcut.
+/// Path of RustyArke's Start menu shortcut.
 pub(crate) fn start_menu_shortcut(appdata: &std::path::Path) -> PathBuf {
-    start_menu_programs(appdata).join("Arke.lnk")
+    start_menu_programs(appdata).join("RustyArke.lnk")
 }
 
 fn appdata() -> Result<PathBuf, ShellError> {
@@ -168,7 +168,33 @@ fn set_autostart(on: bool) -> Result<(), ShellError> {
 /// Creates or removes the Start menu shortcut to this exe. Rewritten on every start while on, so
 /// it follows a moved exe. Just a file in the profile, no registry. Background thread.
 fn set_start_menu(on: bool) -> Result<(), ShellError> {
-    set_shortcut(&start_menu_shortcut(&appdata()?), on, "")
+    let appdata = appdata()?;
+    set_shortcut(&start_menu_shortcut(&appdata), on, "")?;
+    if let Ok(exe) = std::env::current_exe() {
+        migrate_legacy_start_menu_shortcut(&appdata, &exe);
+    }
+    Ok(())
+}
+
+/// Renames the previous Start menu shortcut only when it points to this executable. Another Arke
+/// installation can live beside RustyArke, so its shortcut stays in place.
+fn migrate_legacy_start_menu_shortcut(appdata: &Path, exe: &Path) {
+    let legacy = start_menu_programs(appdata).join("Arke.lnk");
+    let current = start_menu_shortcut(appdata);
+    let Some((target, _)) = read_shortcut(&legacy) else {
+        return;
+    };
+    if !crate::instance::same_file(&target, exe) {
+        return;
+    }
+    let result = if current.exists() {
+        remove_shortcut(&legacy)
+    } else {
+        std::fs::rename(&legacy, &current)
+    };
+    if let Err(err) = result {
+        log::info!("could not rename the old Start menu shortcut: {err}");
+    }
 }
 
 /// Removes a shortcut file; one that isn't there is fine.
@@ -240,6 +266,8 @@ fn taskbar_identity() -> (&'static str, &'static Path) {
 /// Background thread.
 fn update_pinned_shortcuts() -> Result<usize, ShellError> {
     let appdata = appdata()?;
+    let (id, exe) = taskbar_identity();
+    migrate_legacy_start_menu_shortcut(&appdata, exe);
     let [taskbar, implicit] = app_id::pin_folders(&appdata);
     let mut shortcuts = app_id::shortcuts_in(&taskbar, false);
     shortcuts.extend(app_id::shortcuts_in(&implicit, true));
@@ -247,7 +275,6 @@ fn update_pinned_shortcuts() -> Result<usize, ShellError> {
     if start_menu.is_file() {
         shortcuts.push(start_menu);
     }
-    let (id, exe) = taskbar_identity();
     let done = app_id::update_shortcuts(&shortcuts, exe, id, &only_process_flags)?;
     app_id::announce(&done.updated);
     log::info!(
@@ -905,14 +932,17 @@ impl Shell for WinShell {
             }
         }
         // Cloud folders such as OneDrive go before drives, as in Windows Explorer.
-        let (roots, pinned) = (cloud_roots(), pinned_cloud_folders());
-        let cloud = crate::cloud_places::pick(&roots, &pinned);
-        log_cloud_folders(&roots, &pinned, &cloud);
-        places.extend(cloud.into_iter().map(|(label, path)| Place {
-            label,
-            path,
-            kind: PlaceKind::Cloud,
-        }));
+        // Only show them when "Never connect to the internet" is disabled.
+        if !crate::settings::never_connect_internet_flag() {
+            let (roots, pinned) = (cloud_roots(), pinned_cloud_folders());
+            let cloud = crate::cloud_places::pick(&roots, &pinned);
+            log_cloud_folders(&roots, &pinned, &cloud);
+            places.extend(cloud.into_iter().map(|(label, path)| Place {
+                label,
+                path,
+                kind: PlaceKind::Cloud,
+            }));
+        }
 
         let mask = listed_drives();
         // Removable drives left out for having no disk, logged when that set changes.

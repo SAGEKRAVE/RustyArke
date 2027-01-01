@@ -56,6 +56,8 @@ pub(crate) enum Target {
     Workspace(String),
     /// Run a command (`commands.rs` id)
     Command(&'static str),
+    /// Copy a computed value (Quick Calculator) to the clipboard.
+    CopyText(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,6 +69,7 @@ pub(crate) enum Source {
     Place,
     Workspace,
     Command,
+    Calc,
 }
 
 /// A command the palette can run, in the order to list them (recent first).
@@ -207,6 +210,18 @@ impl LocationPalette {
             return;
         }
         let mut rows = Vec::new();
+        if let Some(calc_result) = eval_calc(query) {
+            rows.push(Row {
+                candidate: Candidate {
+                    label: format!("= {calc_result}"),
+                    icon: Some(Icon::Plus),
+                    target: Target::CopyText(calc_result),
+                    source: Source::Calc,
+                },
+                highlights: Vec::new(),
+                shortcut: Some("Copy".to_owned()),
+            });
+        }
         if query.is_empty() {
             rows.push(Row {
                 candidate: Candidate {
@@ -282,6 +297,7 @@ impl LocationPalette {
             Source::Place => (Icon::Drive, t!("palette.place")),
             Source::Workspace => (Icon::Workspaces, t!("palette.workspace")),
             Source::Command => (Icon::Menu, std::borrow::Cow::Borrowed("")),
+            Source::Calc => (Icon::Plus, std::borrow::Cow::Borrowed("Calc")),
         };
         // Commands show their key where the others show what kind of place they are.
         let tag = match &row.shortcut {
@@ -565,6 +581,160 @@ impl Render for LocationPalette {
                     .children(rows),
             )
             .child(Self::render_footer(self.command_mode))
+    }
+}
+
+/// Evaluates a simple inline math expression (`= 2+2`, `1280/720`, `(10+5)*3`, `2^10`).
+/// Returns `None` for plain text, single numbers, or paths so normal navigation is never hijacked.
+fn eval_calc(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let forced = trimmed.starts_with('=');
+    let expr = trimmed.strip_prefix('=').unwrap_or(trimmed).trim();
+    if expr.is_empty() {
+        return None;
+    }
+    let has_op = expr
+        .bytes()
+        .any(|b| matches!(b, b'+' | b'-' | b'*' | b'/' | b'%' | b'^'));
+    if !forced && !has_op {
+        return None;
+    }
+    if expr
+        .bytes()
+        .any(|b| !matches!(b, b'0'..=b'9' | b'.' | b'+' | b'-' | b'*' | b'/' | b'%' | b'^' | b'(' | b')' | b' ' | b'\t'))
+    {
+        return None;
+    }
+    let mut parser = CalcParser {
+        bytes: expr.as_bytes(),
+        pos: 0,
+    };
+    let val = parser.parse_expr()?;
+    parser.skip_ws();
+    if parser.pos != parser.bytes.len() || !val.is_finite() {
+        return None;
+    }
+    if val.fract() == 0.0 && val.abs() < 1e15 {
+        Some(format!("{}", val as i64))
+    } else {
+        let s = format!("{val:.6}");
+        Some(s.trim_end_matches('0').trim_end_matches('.').to_owned())
+    }
+}
+
+struct CalcParser<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+}
+
+impl CalcParser<'_> {
+    fn skip_ws(&mut self) {
+        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_whitespace() {
+            self.pos += 1;
+        }
+    }
+
+    fn peek(&mut self) -> Option<u8> {
+        self.skip_ws();
+        self.bytes.get(self.pos).copied()
+    }
+
+    fn parse_expr(&mut self) -> Option<f64> {
+        let mut lhs = self.parse_term()?;
+        while let Some(op) = self.peek() {
+            if op == b'+' || op == b'-' {
+                self.pos += 1;
+                let rhs = self.parse_term()?;
+                lhs = if op == b'+' { lhs + rhs } else { lhs - rhs };
+            } else {
+                break;
+            }
+        }
+        Some(lhs)
+    }
+
+    fn parse_term(&mut self) -> Option<f64> {
+        let mut lhs = self.parse_pow()?;
+        while let Some(op) = self.peek() {
+            if op == b'*' || op == b'/' || op == b'%' {
+                self.pos += 1;
+                let rhs = self.parse_pow()?;
+                lhs = match op {
+                    b'*' => lhs * rhs,
+                    b'/' => {
+                        if rhs == 0.0 {
+                            return None;
+                        }
+                        lhs / rhs
+                    }
+                    _ => {
+                        if rhs == 0.0 {
+                            return None;
+                        }
+                        lhs % rhs
+                    }
+                };
+            } else {
+                break;
+            }
+        }
+        Some(lhs)
+    }
+
+    fn parse_pow(&mut self) -> Option<f64> {
+        let base = self.parse_unary()?;
+        if self.peek() == Some(b'^') {
+            self.pos += 1;
+            let exp = self.parse_pow()?;
+            Some(base.powf(exp))
+        } else {
+            Some(base)
+        }
+    }
+
+    fn parse_unary(&mut self) -> Option<f64> {
+        match self.peek() {
+            Some(b'+') => {
+                self.pos += 1;
+                self.parse_unary()
+            }
+            Some(b'-') => {
+                self.pos += 1;
+                Some(-self.parse_unary()?)
+            }
+            _ => self.parse_primary(),
+        }
+    }
+
+    fn parse_primary(&mut self) -> Option<f64> {
+        match self.peek()? {
+            b'(' => {
+                self.pos += 1;
+                let val = self.parse_expr()?;
+                if self.peek() != Some(b')') {
+                    return None;
+                }
+                self.pos += 1;
+                Some(val)
+            }
+            b'0'..=b'9' | b'.' => {
+                let start = self.pos;
+                let mut seen_dot = false;
+                while let Some(&b) = self.bytes.get(self.pos) {
+                    if b.is_ascii_digit() {
+                        self.pos += 1;
+                    } else if b == b'.' && !seen_dot {
+                        seen_dot = true;
+                        self.pos += 1;
+                    } else {
+                        break;
+                    }
+                }
+                let s = std::str::from_utf8(&self.bytes[start..self.pos]).ok()?;
+                s.parse::<f64>().ok()
+            }
+            _ => None,
+        }
     }
 }
 

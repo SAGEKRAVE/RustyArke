@@ -51,16 +51,16 @@
 
 [Setup]
 AppId={{3593FF9D-559F-4CAF-98F5-21A310C846D4}
-AppName=Arke
+AppName=RustyArke
 AppVersion={#AppVersion}
-AppVerName=Arke {#AppVersion}
+AppVerName=RustyArke {#AppVersion}
 AppPublisher=Arke contributors
 AppPublisherURL=https://github.com/Koimsurai/Arke
 AppSupportURL=https://github.com/Koimsurai/Arke/issues
 AppUpdatesURL=https://github.com/Koimsurai/Arke/releases
 VersionInfoVersion={#Copy(AppVersion, 1, Pos("-", AppVersion + "-") - 1)}
-VersionInfoProductName=Arke
-VersionInfoDescription=Arke setup
+VersionInfoProductName=RustyArke
+VersionInfoDescription=RustyArke setup
 DefaultDirName={autopf}\Arke
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
@@ -72,7 +72,7 @@ MinVersion=10.0.17763
 OutputBaseFilename=arke-{#AppVersion}{#ArchSuffix}-setup
 SetupIconFile=..\crates\app\assets\brand\arke.ico
 UninstallDisplayIcon={app}\arke.exe
-UninstallDisplayName=Arke
+UninstallDisplayName=RustyArke
 WizardStyle=modern {#WizardMode}
 WizardSizePercent=100
 WizardImageFile=wizard-100.bmp,wizard-125.bmp,wizard-150.bmp,wizard-175.bmp,wizard-200.bmp
@@ -110,12 +110,12 @@ Name: "zhcn"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 en.SelectTasksLabel2=Select the additional tasks you would like Setup to perform while installing [name], then click Install.
 
 [CustomMessages]
-en.KeepSettings=Keep your Arke settings, pinned folders and workspaces for next time?
+en.KeepSettings=Keep your RustyArke settings, pinned folders and workspaces for next time?
 #if ZhTw
-zhtw.KeepSettings=要保留 Arke 的設定、釘選的資料夾和工作區，下次安裝時繼續使用嗎？
+zhtw.KeepSettings=要保留 RustyArke 的設定、釘選的資料夾和工作區，下次安裝時繼續使用嗎？
 #endif
 #if ZhCn
-zhcn.KeepSettings=要保留 Arke 的设置、固定的文件夹和工作区，下次安装时继续使用吗？
+zhcn.KeepSettings=要保留 RustyArke 的设置、固定的文件夹和工作区，下次安装时继续使用吗？
 #endif
 
 [Tasks]
@@ -127,8 +127,8 @@ Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "arke.exe"; Flags: ignorever
 [Icons]
 ; The installed copy's AppUserModelID (`crates/platform/src/windows/app_id.rs`): pinned from
 ; these, Arke shares the taskbar button of its windows (#589).
-Name: "{autoprograms}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"
-Name: "{autodesktop}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon
+Name: "{autoprograms}\RustyArke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"
+Name: "{autodesktop}\RustyArke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon
 
 [Registry]
 ; All users only (#451): "Open folders in Arke" points folders at Arke's COM class from HKCU, but a
@@ -144,7 +144,7 @@ Root: HKLM; Subkey: "Software\Classes\AppID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E33
 [Run]
 ; Each Arke started here says so (`--from-setup`, and 0 in `--after-update 0`): it starts itself
 ; again through the desktop shell, or the programs it opens stay tied to Setup (#414).
-Filename: "{app}\arke.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Arke}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\arke.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,RustyArke}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; After an update Arke reopens the tabs that were open (`--after-update`; 0: the old process is
 ; already gone, there is nothing to wait for).
 Filename: "{app}\arke.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser

@@ -122,7 +122,11 @@ impl rarchive::Sink for RarDiskSink<'_> {
             });
             return Err(io::Error::other("mkdir parent failed"));
         }
-        match fs::OpenOptions::new().write(true).create_new(true).open(&target) {
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&target)
+        {
             Ok(file) => {
                 self.open = Some((BufWriter::new(file), target));
                 Ok(true)
@@ -176,8 +180,8 @@ pub(super) fn extract(
     opts: &ExtractOptions<'_>,
 ) -> Result<ExtractSummary, ArchiveError> {
     let archive_bytes = fs::metadata(archive_path).map_or(0, |m| m.len());
-    let archive =
-        rarchive::Archive::open_with_password(archive_path, opts.password).map_err(map_rarchive_err)?;
+    let archive = rarchive::Archive::open_with_password(archive_path, opts.password)
+        .map_err(map_rarchive_err)?;
 
     if let Some((entry, why)) = archive.unsupported() {
         return Err(ArchiveError::UnsupportedMethod {

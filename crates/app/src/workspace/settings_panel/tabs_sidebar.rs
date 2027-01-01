@@ -144,3 +144,25 @@ pub(super) fn recycle_pinned(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> An
         }),
     )
 }
+
+/// Global switch to hide Vault from the sidebar and remove Vault context-menu actions without
+/// deleting, decrypting, or unregistering vault data.
+pub(super) fn vault_hidden(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let count = p.s.vaults.len();
+    let note = if count == 0 {
+        "Hides Vault from the sidebar and removes Vault context-menu actions. Vault data on disk is never deleted or decrypted."
+            .to_owned()
+    } else {
+        format!(
+            "Hides Vault from the sidebar and removes Vault context-menu actions. {count} registered vault(s) remain intact and can be shown again anytime."
+        )
+    };
+    card(
+        Icon::Lock,
+        "Hide Vault controls",
+        Some(note.into()),
+        switch("vault-hidden", p.s.vault_hidden, |st| {
+            st.vault_hidden = !st.vault_hidden;
+        }),
+    )
+}

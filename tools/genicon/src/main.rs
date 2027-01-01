@@ -1,10 +1,10 @@
-//! Generates Arke's icons:
+//! Generates RustyArke's icons:
 //!
 //!   cargo run -p genicon
 //!
-//! Reads `crates/app/assets/brand/arke.svg` (large sizes, detailed) and `arke-small.svg` (40 px
-//! and below: solid, no gradients or shadows, aligned to a 32 px grid so the taskbar and
-//! notification area stay crisp), and writes
+//! Reads the 256px high-resolution artwork in `crates/app/assets/brand/arke-source.png` and writes
+//! the taskbar, tray, installer, and in-app icons from that shared source, enlarged slightly to
+//! fill the square Windows gives them.
 //! - `crates/app/assets/brand/arke.ico`: the exe icon (taskbar, title bar, Explorer), multi-size
 //! - `crates/app/assets/brand/arke-32.png`: the sidebar mark (16 px at 2x, small design)
 //! - `crates/app/assets/brand/arke-96.png`: the About page mark (48 px at 2x)
@@ -12,7 +12,7 @@
 //!   32-bit with transparency so the wizard's light and dark backgrounds show through
 //! - `packaging/linux/icons/arke-<size>.png`: the Linux tarball's and packages' icons
 //!
-//! The outputs are committed; rerun only after changing the SVGs.
+//! The outputs are committed; rerun after changing `arke-source.png`.
 
 #![expect(
     clippy::print_stdout,
@@ -20,14 +20,13 @@
     reason = "command-line tool: prints progress and stops on errors"
 )]
 
+use std::io::BufReader;
 use std::path::Path;
 
 use resvg::{tiny_skia, usvg};
 
 /// Sizes Windows uses (16/24/32/48 at 100%-300% scaling, plus large icons).
 const ICO_SIZES: [u32; 10] = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
-/// Below this size the small variant is used.
-const SMALL_MAX: u32 = 40;
 
 fn render(tree: &usvg::Tree, size: u32) -> tiny_skia::Pixmap {
     let mut pixmap = tiny_skia::Pixmap::new(size, size).expect("pixmap");
@@ -52,6 +51,52 @@ fn straight_rgba(pixmap: &tiny_skia::Pixmap) -> Vec<u8> {
         .collect()
 }
 
+/// Renders the application's high-resolution icon artwork, enlarged slightly to use more of the
+/// square Windows gives taskbar and notification-area icons.
+fn render_brand(source: &tiny_skia::Pixmap, size: u32) -> tiny_skia::Pixmap {
+    let mut pixmap = tiny_skia::Pixmap::new(size, size).expect("pixmap");
+    let scale = size as f32 / 256.0 * (284.0 / 256.0);
+    let offset = -(14.0 / 256.0) * size as f32;
+    let transform = tiny_skia::Transform::from_row(scale, 0.0, 0.0, scale, offset, offset);
+    pixmap.draw_pixmap(
+        0,
+        0,
+        source.as_ref(),
+        &tiny_skia::PixmapPaint::default(),
+        transform,
+        None,
+    );
+    pixmap
+}
+
+/// Reads the 256px source and converts straight alpha to tiny-skia's premultiplied pixels.
+fn brand_source(path: &Path) -> tiny_skia::Pixmap {
+    let image = ico::IconImage::read_png(BufReader::new(
+        std::fs::File::open(path).expect("read icon source"),
+    ))
+    .expect("decode icon source");
+    let width = image.width();
+    let height = image.height();
+    let rgba = image.into_rgba_data();
+    let premultiplied = rgba
+        .chunks_exact(4)
+        .flat_map(|pixel| {
+            let alpha = u16::from(pixel[3]);
+            [
+                (u16::from(pixel[0]) * alpha / 255) as u8,
+                (u16::from(pixel[1]) * alpha / 255) as u8,
+                (u16::from(pixel[2]) * alpha / 255) as u8,
+                pixel[3],
+            ]
+        })
+        .collect();
+    tiny_skia::Pixmap::from_vec(
+        premultiplied,
+        tiny_skia::IntSize::from_wh(width, height).expect("icon source dimensions"),
+    )
+    .expect("icon source pixmap")
+}
+
 fn main() {
     // Preview: `cargo run -p genicon -- preview <svg> <out dir>` writes PNGs at a few taskbar
     // sizes for comparing designs.
@@ -69,46 +114,42 @@ fn main() {
         return;
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/app/assets/brand");
-    let load = |name: &str| {
-        let svg = std::fs::read(root.join(name)).expect("read SVG");
-        usvg::Tree::from_data(&svg, &usvg::Options::default()).expect("parse SVG")
-    };
-    let tree = load("arke.svg");
-    let small = load("arke-small.svg");
+    // The SVG drafts predate the lightning logo shipped in the app. Keep the exact artwork from
+    // the embedded 256px icon as the source until its original vector is available.
+    let source = brand_source(&root.join("arke-source.png"));
 
     let mut dir = ico::IconDir::new(ico::ResourceType::Icon);
     for size in ICO_SIZES {
-        let pixmap = render(if size <= SMALL_MAX { &small } else { &tree }, size);
+        let pixmap = render_brand(&source, size);
         let image = ico::IconImage::from_rgba_data(size, size, straight_rgba(&pixmap));
         dir.add_entry(ico::IconDirEntry::encode(&image).expect("encode icon"));
     }
     let file = std::fs::File::create(root.join("arke.ico")).expect("write arke.ico");
     dir.write(file).expect("write arke.ico");
 
-    // In-app marks at 2x: the sidebar's 16 px mark uses the small design, the About page's 48 px
-    // mark the detailed one.
-    for (name, source, size) in [("arke-32.png", &small, 32), ("arke-96.png", &tree, 96)] {
-        let png = render(source, size);
+    // In-app marks at 2x for the sidebar and About page.
+    for (name, size) in [("arke-32.png", 32), ("arke-96.png", 96)] {
+        let png = render_brand(&source, size);
         let image = ico::IconImage::from_rgba_data(size, size, straight_rgba(&png));
         let file = std::fs::File::create(root.join(name)).expect("write PNG");
         image.write_png(file).expect("write PNG");
     }
-    installer_images(&tree);
-    linux_icons(&tree);
+    installer_images(&source);
+    linux_icons(&source);
     println!("generated {}", root.display());
 }
 
 /// The icon theme sizes of the Linux tarball and packages (`packaging/linux/bundle.sh`), next to
-/// the scalable `arke.svg`; the same sizes Arke's own menu entry writes
+/// the scalable `arke.svg`; the same sizes RustyArke's own menu entry writes
 /// (`arke_platform::linux::desktop_entry::ICON_SIZES`).
 const LINUX_ICON_SIZES: [u32; 3] = [48, 128, 256];
 
 /// `packaging/linux/icons/arke-<size>.png`.
-fn linux_icons(tree: &usvg::Tree) {
+fn linux_icons(source: &tiny_skia::Pixmap) {
     let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/linux/icons");
     std::fs::create_dir_all(&out).expect("create packaging/linux/icons/");
     for size in LINUX_ICON_SIZES {
-        let png = render(tree, size);
+        let png = render_brand(source, size);
         let image = ico::IconImage::from_rgba_data(size, size, straight_rgba(&png));
         let file = std::fs::File::create(out.join(format!("arke-{size}.png"))).expect("write PNG");
         image.write_png(file).expect("write PNG");
@@ -126,15 +167,15 @@ const SCALES: [(u32, &str); 5] = [
 
 /// The wizard's images: the mark in the corner of inner pages (55 px at 100%) and the side panel of
 /// the first and last page (164x314 at 100%) with the mark near the top.
-fn installer_images(tree: &usvg::Tree) {
+fn installer_images(source: &tiny_skia::Pixmap) {
     let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../installer");
     std::fs::create_dir_all(&out).expect("create installer/");
     for (scale, tag) in SCALES {
         let px = |n: u32| n * scale / 100;
-        let small = render(tree, px(55));
+        let small = render_brand(source, px(55));
         write_bmp(&out.join(format!("wizard-small-{tag}.bmp")), &small);
         let mut panel = tiny_skia::Pixmap::new(px(164), px(314)).expect("pixmap");
-        let mark = render(tree, px(112));
+        let mark = render_brand(source, px(112));
         panel.draw_pixmap(
             i32::try_from(px(26)).expect("fits"),
             i32::try_from(px(56)).expect("fits"),

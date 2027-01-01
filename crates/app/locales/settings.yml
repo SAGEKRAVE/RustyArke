@@ -3296,7 +3296,7 @@ settings.version_line:
   ko: "버전 %{version}"
   th: "เวอร์ชัน %{version}"
 settings.about_legal:
-  en: "RustyRustyArke is free software under the AGPL-3.0 and comes with no warranty."
+  en: "RustyArke is free software under the AGPL-3.0 and comes with no warranty."
   zh-TW: "RustyArke 是採用 AGPL-3.0 授權的自由軟體，不提供任何擔保。"
   zh-CN: "RustyArke 是采用 AGPL-3.0 许可证的自由软件，不提供任何担保。"
   de: RustyArke ist freie Software unter der AGPL-3.0 und wird ohne Gewährleistung bereitgestellt.
@@ -4025,7 +4025,7 @@ settings.start_menu:
   th: "แสดง RustyArke ในเมนูเริ่ม"
 # ─── Uninstall (Settings > About, arke --uninstall)
 uninstall.title:
-  en: "Remove RustyRustyArke from this PC"
+  en: "Remove RustyArke from this PC"
   zh-TW: "從這台電腦移除 RustyArke"
   zh-CN: "从这台电脑卸载 RustyArke"
   de: RustyArke von diesem PC entfernen
@@ -4061,7 +4061,7 @@ uninstall.button:
   ko: "제거…"
   th: "ถอดออก…"
 uninstall.confirm_title:
-  en: "Remove RustyRustyArke from this PC?"
+  en: "Remove RustyArke from this PC?"
   zh-TW: "要從這台電腦移除 RustyArke 嗎？"
   zh-CN: "要从这台电脑卸载 RustyArke 吗？"
   de: RustyArke von diesem PC entfernen?

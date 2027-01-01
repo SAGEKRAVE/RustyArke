@@ -72,3 +72,68 @@ pub(super) fn backup(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
         cx,
     )
 }
+
+/// Top-level privacy switch ("Never connect to the internet") with an expandable breakdown
+/// of every feature that is disabled or hidden while it is turned on.
+pub(super) fn never_connect(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let enabled = p.s.never_connect_internet;
+    let switch = crate::components::Switch::new("never-connect-internet", enabled)
+        .key_stop()
+        .on_toggle(|_, _, cx| {
+            crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
+                store.settings.never_connect_internet = !store.settings.never_connect_internet;
+                crate::settings::set_never_connect_internet_flag(
+                    store.settings.never_connect_internet,
+                );
+                cx.notify();
+            });
+        })
+        .into_any_element();
+    let details = div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_6())
+        .text_size(theme::fs_12())
+        .text_color(theme::text_muted())
+        .child(
+            div()
+                .text_color(theme::text())
+                .child("Turned off or hidden while enabled:"),
+        )
+        .child("• Automatic and manual update checks")
+        .child("• Download routes and GitHub release fetching")
+        .child("• Auto-detected cloud drives in the sidebar (OneDrive, Google Drive, Dropbox, etc.)")
+        .child("• Any future online or AI integrations")
+        .into_any_element();
+    let status = div()
+        .text_size(theme::fs_12())
+        .text_color(if enabled {
+            theme::signal()
+        } else {
+            theme::text_subtle()
+        })
+        .child(if enabled { "Active" } else { "Off" })
+        .into_any_element();
+    let info = expander(
+        "never-connect-details",
+        Icon::Info,
+        std::borrow::Cow::Borrowed("What gets turned off"),
+        std::borrow::Cow::Borrowed("See which features are disabled or hidden in offline mode"),
+        status,
+        p.panel.expanded.contains("never-connect-details"),
+        details,
+        cx,
+    );
+    div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_8())
+        .child(card(
+            Icon::Globe,
+            t!("update.never_connect"),
+            Some(t!("update.never_connect_desc")),
+            switch,
+        ))
+        .child(info)
+        .into_any_element()
+}

@@ -53,7 +53,18 @@ impl FileCategory {
             ),
             Self::Code => matches!(
                 ext,
-                "rs" | "py" | "js" | "ts" | "tsx" | "c" | "cpp" | "h" | "go" | "java" | "json" | "toml" | "yml"
+                "rs" | "py"
+                    | "js"
+                    | "ts"
+                    | "tsx"
+                    | "c"
+                    | "cpp"
+                    | "h"
+                    | "go"
+                    | "java"
+                    | "json"
+                    | "toml"
+                    | "yml"
             ),
         }
     }
@@ -179,13 +190,8 @@ pub fn preview_plan(
                         Some(non_colliding_path(&root.join(clean).join(&name)))
                     }
                     RuleAction::RenamePattern(pat) => {
-                        let stem = src
-                            .file_stem()
-                            .and_then(|s| s.to_str())
-                            .unwrap_or(&name);
-                        let rendered = pat
-                            .replace("{stem}", stem)
-                            .replace("{ext}", &ext);
+                        let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or(&name);
+                        let rendered = pat.replace("{stem}", stem).replace("{ext}", &ext);
                         if rendered.contains(['\\', '/', ':']) || rendered.is_empty() {
                             continue;
                         }
@@ -249,9 +255,7 @@ fn matches_all(
 ) -> bool {
     let name_lower = name.to_ascii_lowercase();
     conditions.iter().all(|c| match c {
-        RuleCondition::NameContains(needle) => {
-            name_lower.contains(&needle.to_ascii_lowercase())
-        }
+        RuleCondition::NameContains(needle) => name_lower.contains(&needle.to_ascii_lowercase()),
         RuleCondition::Extension(want) => ext == want.trim_start_matches('.').to_ascii_lowercase(),
         RuleCondition::Category(cat) => cat.matches_ext(ext),
         RuleCondition::MinSizeBytes(min) => size >= *min,

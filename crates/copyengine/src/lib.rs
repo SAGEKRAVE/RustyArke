@@ -4,10 +4,7 @@
 
 #![cfg_attr(
     test,
-    expect(
-        clippy::unwrap_used,
-        reason = "a failing test should stop right there"
-    )
+    expect(clippy::unwrap_used, reason = "a failing test should stop right there")
 )]
 
 #[cfg(windows)]
@@ -214,10 +211,7 @@ pub fn is_safe_relative_name(name: &str) -> bool {
 /// Generates a non-colliding `name (2).ext`, `name (3).ext`, ... path in the same folder.
 pub fn numbered_sibling(dst: &Path) -> PathBuf {
     let parent = dst.parent().unwrap_or_else(|| Path::new(""));
-    let stem = dst
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("file");
+    let stem = dst.file_stem().and_then(|s| s.to_str()).unwrap_or("file");
     let ext = dst.extension().and_then(|e| e.to_str());
     for n in 2u32..100_000 {
         let candidate = match ext {

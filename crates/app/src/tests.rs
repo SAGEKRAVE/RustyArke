@@ -229,6 +229,8 @@ impl FakeVideoHost {
                     height,
                     duration: Some(60.),
                     has_audio: true,
+                    audio_tracks: Vec::new(),
+                    subtitle_tracks: Vec::new(),
                     handles: Vec::new(),
                     adapter: 0,
                 });

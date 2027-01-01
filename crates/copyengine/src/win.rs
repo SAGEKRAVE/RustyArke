@@ -22,8 +22,8 @@ use windows::Win32::Storage::FileSystem::{
 use windows::core::PCWSTR;
 
 use crate::{
-    ConflictInfo, ConflictResolution, CopyEngine, CopyError, CopyOutcome, CopyRequest,
-    ItemFailure, TransferControl, TransferKind, VerifyMode, numbered_sibling,
+    ConflictInfo, ConflictResolution, CopyEngine, CopyError, CopyOutcome, CopyRequest, ItemFailure,
+    TransferControl, TransferKind, VerifyMode, numbered_sibling,
 };
 
 const BIG_FILE_THRESHOLD: u64 = 8 << 20;
@@ -63,7 +63,9 @@ impl CopyEngine for FastCopyEngine {
             return Ok(plan.outcome);
         }
 
-        control.bytes_total.store(plan.total_bytes, Ordering::Relaxed);
+        control
+            .bytes_total
+            .store(plan.total_bytes, Ordering::Relaxed);
         control
             .files_total
             .store(plan.jobs.len() as u64, Ordering::Relaxed);
@@ -167,11 +169,7 @@ fn plan_sources(
     Ok(())
 }
 
-fn create_dest_dirs(
-    dirs: &[PathBuf],
-    control: &TransferControl,
-    failed: &mut Vec<ItemFailure>,
-) {
+fn create_dest_dirs(dirs: &[PathBuf], control: &TransferControl, failed: &mut Vec<ItemFailure>) {
     for dir in dirs {
         if control.is_cancelled() {
             return;
@@ -291,7 +289,10 @@ fn plan_file_job(
     }
 }
 
-#[expect(clippy::too_many_arguments, reason = "recursive directory walk accumulator")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "recursive directory walk accumulator"
+)]
 fn collect_dir_jobs(
     src_dir: &Path,
     dst_dir: &Path,
@@ -347,9 +348,13 @@ fn collect_dir_jobs(
             if *walk_fallback {
                 return;
             }
-        } else if let Some(job) =
-            plan_file_job(&child_src, &child_dst, meta.len(), meta.modified().ok(), control)
-        {
+        } else if let Some(job) = plan_file_job(
+            &child_src,
+            &child_dst,
+            meta.len(),
+            meta.modified().ok(),
+            control,
+        ) {
             *total_bytes = total_bytes.saturating_add(job.size);
             jobs.push(job);
         }
@@ -504,10 +509,7 @@ unsafe extern "system" fn on_chunk(
         let delta = transferred.saturating_sub(state.last_bytes);
         state.last_bytes = transferred;
         if delta > 0 {
-            state
-                .control
-                .bytes_done
-                .fetch_add(delta, Ordering::Relaxed);
+            state.control.bytes_done.fetch_add(delta, Ordering::Relaxed);
             state
                 .limiter
                 .throttle(delta, state.control.speed_cap_bps.load(Ordering::Relaxed));
@@ -556,7 +558,13 @@ fn copy_one_file(
     };
 
     // SAFETY: `src_w` and `dst_w` are NUL-terminated UTF-16 paths and `params` stays valid for the call.
-    let res = unsafe { CopyFile2(PCWSTR(src_w.as_ptr()), PCWSTR(dst_w.as_ptr()), Some(&raw const params)) };
+    let res = unsafe {
+        CopyFile2(
+            PCWSTR(src_w.as_ptr()),
+            PCWSTR(dst_w.as_ptr()),
+            Some(&raw const params),
+        )
+    };
     if let Err(err) = res {
         return Err(io::Error::from_raw_os_error(err.code().0));
     }
@@ -570,11 +578,7 @@ fn verify_copy(src: &Path, dst: &Path, mode: VerifyMode) -> Result<(), String> {
             let sm = fs::metadata(long_path(src)).map_err(|e| format!("verify stat src: {e}"))?;
             let dm = fs::metadata(long_path(dst)).map_err(|e| format!("verify stat dst: {e}"))?;
             if sm.len() != dm.len() {
-                return Err(format!(
-                    "size mismatch: src={} dst={}",
-                    sm.len(),
-                    dm.len()
-                ));
+                return Err(format!("size mismatch: src={} dst={}", sm.len(), dm.len()));
             }
             Ok(())
         }
@@ -584,8 +588,12 @@ fn verify_copy(src: &Path, dst: &Path, mode: VerifyMode) -> Result<(), String> {
             let mut sb = vec![0u8; 64 * 1024];
             let mut db = vec![0u8; 64 * 1024];
             loop {
-                let sn = sf.read(&mut sb).map_err(|e| format!("verify read src: {e}"))?;
-                let dn = df.read(&mut db).map_err(|e| format!("verify read dst: {e}"))?;
+                let sn = sf
+                    .read(&mut sb)
+                    .map_err(|e| format!("verify read src: {e}"))?;
+                let dn = df
+                    .read(&mut db)
+                    .map_err(|e| format!("verify read dst: {e}"))?;
                 if sn != dn || sb[..sn] != db[..dn] {
                     return Err("byte-by-byte verification failed".to_owned());
                 }
@@ -712,9 +720,8 @@ fn available_space(dir: &Path) -> Option<u64> {
     let w = wide_long(dir);
     let mut free = 0u64;
     // SAFETY: `w` is a NUL-terminated UTF-16 path and `free` is a valid stack `u64`.
-    let ok = unsafe {
-        GetDiskFreeSpaceExW(PCWSTR(w.as_ptr()), Some(&raw mut free), None, None).is_ok()
-    };
+    let ok =
+        unsafe { GetDiskFreeSpaceExW(PCWSTR(w.as_ptr()), Some(&raw mut free), None, None).is_ok() };
     ok.then_some(free)
 }
 
@@ -844,10 +851,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(out.files_copied, 1);
-        assert_eq!(
-            fs::read(dst_dir.join("file (2).txt")).unwrap(),
-            b"new-data"
-        );
+        assert_eq!(fs::read(dst_dir.join("file (2).txt")).unwrap(), b"new-data");
 
         // Replace
         let rep_ctl = Arc::new(TransferControl::new(|_| ConflictResolution::Replace));
@@ -915,10 +919,7 @@ mod tests {
             )
             .unwrap();
         assert!(out.failed.is_empty());
-        assert_eq!(
-            sha256_file(&long_src),
-            sha256_file(&dst.join("long.txt"))
-        );
+        assert_eq!(sha256_file(&long_src), sha256_file(&dst.join("long.txt")));
 
         // Interrupted / cancelled before start leaves source intact
         let cancel_ctl = Arc::new(TransferControl::default());

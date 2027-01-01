@@ -383,18 +383,21 @@ impl Workspace {
             Some(page) => page,
             None => match self.render_recycle_page(window, cx) {
                 Some(page) => page,
-                None => match self.render_home_page(window, cx) {
+                None => match self.render_vault_page(window, cx) {
                     Some(page) => page,
-                    None => {
-                        if let Some(page) = self.render_whats_new_page(window, cx) {
-                            page
-                        } else if let Some(page) = self.render_welcome_page(window, cx) {
-                            page
-                        } else {
-                            self.hand_start_clock(start_clock, cx);
-                            self.render_panes(window, cx)
+                    None => match self.render_home_page(window, cx) {
+                        Some(page) => page,
+                        None => {
+                            if let Some(page) = self.render_whats_new_page(window, cx) {
+                                page
+                            } else if let Some(page) = self.render_welcome_page(window, cx) {
+                                page
+                            } else {
+                                self.hand_start_clock(start_clock, cx);
+                                self.render_panes(window, cx)
+                            }
                         }
-                    }
+                    },
                 },
             },
         };

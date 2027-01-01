@@ -105,6 +105,8 @@ pub(crate) enum Item {
     Favorites,
     /// The Recycle Bin's row, under the favorites as built (#1026).
     RecycleBin,
+    /// Encrypted Vault row, near Recycle Bin.
+    Vault,
     /// The Shelf's row and its items, under the Recycle Bin as built; it moves on its own since
     /// 0.13 (#1028).
     Shelf,
@@ -141,6 +143,7 @@ impl Region {
                 Item::Home,
                 Item::Favorites,
                 Item::RecycleBin,
+                Item::Vault,
                 Item::Shelf,
                 Item::ThisPc,
                 Item::Network,
@@ -197,7 +200,7 @@ impl Area {
 
 impl Item {
     /// Every item.
-    pub(crate) const ALL: [Self; 26] = [
+    pub(crate) const ALL: [Self; 27] = [
         Self::Back,
         Self::Forward,
         Self::Refresh,
@@ -220,6 +223,7 @@ impl Item {
         Self::Home,
         Self::Favorites,
         Self::RecycleBin,
+        Self::Vault,
         Self::Shelf,
         Self::ThisPc,
         Self::Network,
@@ -251,6 +255,7 @@ impl Item {
             Self::Home => "home",
             Self::Favorites => "favorites",
             Self::RecycleBin => "recycle_bin",
+            Self::Vault => "vault",
             Self::Shelf => "shelf",
             Self::ThisPc => "this_pc",
             Self::Network => "network",
@@ -278,6 +283,7 @@ impl Item {
             Self::Home
             | Self::Favorites
             | Self::RecycleBin
+            | Self::Vault
             | Self::Shelf
             | Self::ThisPc
             | Self::Network
@@ -325,6 +331,7 @@ impl Item {
             Self::Home => t!("home.title"),
             Self::Favorites => t!("sidebar.favorites"),
             Self::RecycleBin => t!("recycle.title"),
+            Self::Vault => Cow::Borrowed("Vault"),
             Self::Shelf => t!("shelf.title"),
             Self::ThisPc => t!("sidebar.this_pc"),
             Self::Network => t!("sidebar.network"),
@@ -338,6 +345,7 @@ impl Item {
             Self::Home => SidebarSection::Home,
             Self::Favorites => SidebarSection::Favorites,
             Self::RecycleBin => SidebarSection::RecycleBin,
+            Self::Vault => SidebarSection::Vault,
             Self::Shelf => SidebarSection::Shelf,
             Self::ThisPc => SidebarSection::ThisPc,
             Self::Network => SidebarSection::Network,
@@ -351,6 +359,7 @@ impl Item {
             SidebarSection::Home => Self::Home,
             SidebarSection::Favorites => Self::Favorites,
             SidebarSection::RecycleBin => Self::RecycleBin,
+            SidebarSection::Vault => Self::Vault,
             SidebarSection::Shelf => Self::Shelf,
             SidebarSection::ThisPc => Self::ThisPc,
             SidebarSection::Network => Self::Network,

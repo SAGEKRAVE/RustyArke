@@ -42,8 +42,8 @@ use crate::types::WindowRef;
 /// The installed copy's ID (the installer's shortcuts carry it too, `installer/arke.iss`).
 pub const INSTALLED: &str = "Koimsurai.Arke";
 
-/// What a relaunch shows: Arke's name.
-const DISPLAY_NAME: &str = "Arke";
+/// What a relaunch shows in the taskbar: RustyArke's name.
+const DISPLAY_NAME: &str = "RustyArke";
 
 /// The window properties Arke sets, the ID first.
 const KEYS: [PROPERTYKEY; 4] = [

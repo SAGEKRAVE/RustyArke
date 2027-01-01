@@ -7,8 +7,23 @@
 //! One app-wide copy (`Global`) shared by all windows.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
+
+/// Cached copy of `Settings::never_connect_internet` for background threads (such as
+/// Windows `places()` enumeration) that do not have access to GPUI's `App` context.
+static NEVER_CONNECT_INTERNET: AtomicBool = AtomicBool::new(false);
+
+/// Returns whether the "Never connect to the internet" privacy switch is enabled.
+pub(crate) fn never_connect_internet_flag() -> bool {
+    NEVER_CONNECT_INTERNET.load(Ordering::Relaxed)
+}
+
+/// Updates the cached "Never connect to the internet" flag.
+pub(crate) fn set_never_connect_internet_flag(enabled: bool) {
+    NEVER_CONNECT_INTERNET.store(enabled, Ordering::Relaxed);
+}
 
 use arke_core::sort::{SortColumn, SortSpec};
 use gpui::{App, AppContext, Context, Entity, Global, Subscription, Task};
@@ -68,6 +83,8 @@ pub(crate) enum SidebarSection {
     /// The Recycle Bin's row, a section of its own since 0.13 (#1026): hidden while it isn't
     /// pinned (`Settings::recycle_pinned`), never stored in `hidden_sections`.
     RecycleBin,
+    /// Encrypted Vault destination near Recycle Bin.
+    Vault,
 }
 
 /// Reads the collapsed sections, skipping names this version doesn't know (a section added later):
@@ -889,6 +906,30 @@ impl TableTime {
     }
 }
 
+fn default_vault_auto_lock() -> u32 {
+    15
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// A registered encrypted vault location (name and path only; never passwords or keys).
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub(crate) struct RegisteredVault {
+    pub(crate) name: String,
+    pub(crate) path: PathBuf,
+    /// Minutes of inactivity before auto-locking (0 = manual only).
+    #[serde(default = "default_vault_auto_lock")]
+    pub(crate) auto_lock_minutes: u32,
+    /// Whether locking Windows locks this vault.
+    #[serde(default = "default_true")]
+    pub(crate) lock_on_win_lock: bool,
+    /// Whether exiting RustyArke locks this vault (keys are always memory-only).
+    #[serde(default = "default_true")]
+    pub(crate) lock_on_exit: bool,
+}
+
 /// Every setting. Written by serde, read by `settings/read.rs`, which names each one.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[expect(
@@ -1216,6 +1257,10 @@ pub(crate) struct Settings {
     pub(crate) never_connect_internet: bool,
     pub(crate) address_commands: bool,
     pub(crate) show_git_status: bool,
+    /// Registered encrypted vault locations (no passwords or keys stored).
+    pub(crate) vaults: Vec<RegisteredVault>,
+    /// Global switch to hide Vault UI from sidebar and context menus without deleting vault data.
+    pub(crate) vault_hidden: bool,
     pub(crate) update_checked: Option<u64>,
     /// The update whose notice bar was closed (`Some("0.4.0")`): it doesn't come back for that
     /// version, only for a newer one.
@@ -1406,6 +1451,8 @@ impl Default for Settings {
             never_connect_internet: false,
             address_commands: false,
             show_git_status: false,
+            vaults: Vec::new(),
+            vault_hidden: false,
             update_checked: None,
             update_dismissed: None,
             update_route: String::new(),
@@ -1922,6 +1969,7 @@ impl SettingsStore {
         }
         let merged = loaded != file;
         self.settings = loaded;
+        set_never_connect_internet_flag(self.settings.never_connect_internet);
         cx.notify();
         if merged {
             self.schedule_save(cx);
@@ -2338,6 +2386,9 @@ impl Settings {
     pub(crate) fn is_hidden(&self, section: SidebarSection) -> bool {
         if section == SidebarSection::RecycleBin {
             return !self.recycle_pinned;
+        }
+        if section == SidebarSection::Vault && self.vault_hidden {
+            return true;
         }
         self.hidden_sections.contains(&section)
     }

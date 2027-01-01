@@ -61,6 +61,21 @@ pub enum Command {
         /// See above.
         level: f64,
     },
+    /// Sets playback speed; hosts clamp to the supported range.
+    PlaybackRate {
+        /// Playback multiplier (1.0 is normal speed).
+        rate: f64,
+    },
+    /// Selects an audio stream by its index from the matching `Opened` report.
+    SelectAudioTrack {
+        /// Zero-based host stream index.
+        index: usize,
+    },
+    /// Selects an embedded caption stream, or disables captions when `index` is `None`.
+    SelectSubtitleTrack {
+        /// Zero-based host stream index; `None` turns captions off.
+        index: Option<usize>,
+    },
     /// Mutes or unmutes.
     Mute {
         /// See above.
@@ -100,6 +115,12 @@ pub enum Report {
         duration: Option<f64>,
         /// See above.
         has_audio: bool,
+        /// Selectable audio streams reported by the host.
+        #[serde(default)]
+        audio_tracks: Vec<AudioTrack>,
+        /// Selectable embedded caption streams.
+        #[serde(default)]
+        subtitle_tracks: Vec<SubtitleTrack>,
         /// See above.
         handles: Vec<u64>,
         /// See above.
@@ -161,6 +182,28 @@ pub enum Report {
         /// The session.
         session: u64,
     },
+}
+
+/// An audio stream available in the currently opened media.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AudioTrack {
+    /// Zero-based index understood by `SelectAudioTrack`.
+    pub index: usize,
+    /// Display label supplied by the decoder or a generic fallback.
+    pub label: String,
+    /// Whether this stream is initially selected.
+    pub selected: bool,
+}
+
+/// An embedded caption stream available in the currently opened media.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SubtitleTrack {
+    /// Zero-based index understood by `SelectSubtitleTrack`.
+    pub index: usize,
+    /// Display label supplied by the decoder or a generic fallback.
+    pub label: String,
+    /// Whether this stream is initially selected.
+    pub selected: bool,
 }
 
 impl Report {
@@ -240,6 +283,8 @@ mod tests {
                 height: 1080,
                 duration: Some(61.5),
                 has_audio: true,
+                audio_tracks: vec![],
+                subtitle_tracks: vec![],
                 handles: vec![0x4a8, 0x4ac, 0x4b0],
                 adapter: 0x1_0000_00ab,
             },
@@ -249,6 +294,8 @@ mod tests {
                 height: 360,
                 duration: None,
                 has_audio: false,
+                audio_tracks: vec![],
+                subtitle_tracks: vec![],
                 handles: vec![],
                 adapter: 0,
             },

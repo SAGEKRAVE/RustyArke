@@ -127,7 +127,7 @@ impl Workspace {
         }
         let shell = Arc::clone(&self.services.shell);
         let settings = SettingsStore::global(cx).read(cx).settings.clone();
-        let command_rows = crate::commands::palette_order(&settings.recent_commands)
+        let mut command_rows: Vec<Command> = crate::commands::palette_order(&settings.recent_commands)
             .into_iter()
             .map(|c| Command {
                 id: c.id,
@@ -135,6 +135,46 @@ impl Workspace {
                 shortcut: crate::commands::shown_key(c, &settings.shortcuts, cx),
             })
             .collect();
+        command_rows.push(Command {
+            id: "file_checksums",
+            label: "File Checksums (MD5 / SHA-256 / SHA-512)".to_owned(),
+            shortcut: None,
+        });
+        command_rows.push(Command {
+            id: "undo_history",
+            label: "Undo History".to_owned(),
+            shortcut: None,
+        });
+        command_rows.push(Command {
+            id: "duplicate_finder",
+            label: "Duplicate File Finder".to_owned(),
+            shortcut: None,
+        });
+        command_rows.push(Command {
+            id: "smart_organizer",
+            label: "Smart Organizer (Sort by Category)".to_owned(),
+            shortcut: None,
+        });
+        command_rows.push(Command {
+            id: "file_tags",
+            label: "File Tags (Color Labels)".to_owned(),
+            shortcut: None,
+        });
+        command_rows.push(Command {
+            id: "archive_browser",
+            label: "Archive Browser (Inspect .zip/.7z/.tar/.rar)".to_owned(),
+            shortcut: None,
+        });
+        command_rows.push(Command {
+            id: "git_status",
+            label: "Git Status Inspector".to_owned(),
+            shortcut: None,
+        });
+        command_rows.push(Command {
+            id: "keyboard_shortcuts",
+            label: "Keyboard Shortcuts Reference".to_owned(),
+            shortcut: None,
+        });
         let palette = cx.new(|cx| {
             let mut palette =
                 LocationPalette::new(current, candidates, command_rows, shell, window, cx);
@@ -213,8 +253,55 @@ impl Workspace {
                 self.open_saved_workspace(name, window, cx);
                 return;
             }
+            Target::Command("file_checksums") => {
+                let target = self
+                    .active_view()
+                    .read(cx)
+                    .first_selected_path()
+                    .unwrap_or_else(|| self.current_dir(cx));
+                super::hash_modal::open(target, cx);
+                return;
+            }
+            Target::Command("undo_history") => {
+                super::undo_modal::open(cx);
+                return;
+            }
+            Target::Command("duplicate_finder") => {
+                super::dupes_modal::open(self.current_dir(cx), cx);
+                return;
+            }
+            Target::Command("smart_organizer") => {
+                super::organizer_modal::open(self.current_dir(cx), cx);
+                return;
+            }
+            Target::Command("file_tags") => {
+                let target = self.active_view().read(cx).first_selected_path();
+                super::tags_modal::open(target, cx);
+                return;
+            }
+            Target::Command("archive_browser") => {
+                let target = self
+                    .active_view()
+                    .read(cx)
+                    .first_selected_path()
+                    .unwrap_or_else(|| self.current_dir(cx));
+                super::archive_modal::open(target, cx);
+                return;
+            }
+            Target::Command("git_status") => {
+                super::git_modal::open(self.current_dir(cx), cx);
+                return;
+            }
+            Target::Command("keyboard_shortcuts") => {
+                super::keymap_modal::open(cx);
+                return;
+            }
             Target::Command(id) => {
                 Self::run_command(id, window, cx);
+                return;
+            }
+            Target::CopyText(text) => {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.clone()));
                 return;
             }
         };

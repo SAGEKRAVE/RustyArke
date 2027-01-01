@@ -122,11 +122,8 @@ fn transform_one(old: &str, idx: usize, mode: &RenameMode, include_ext: bool) ->
             start,
             step,
         } => {
-            let num = start.saturating_add(
-                i64::try_from(idx)
-                    .unwrap_or(i64::MAX)
-                    .saturating_mul(*step),
-            );
+            let num =
+                start.saturating_add(i64::try_from(idx).unwrap_or(i64::MAX).saturating_mul(*step));
             let mut out = pattern
                 .replace("{name}", stem)
                 .replace("{ext}", ext)

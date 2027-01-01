@@ -87,7 +87,11 @@ pub const fn round_to_cluster(logical_bytes: u64, cluster_bytes: u64) -> u64 {
     if logical_bytes == 0 {
         return 0;
     }
-    let cluster = if cluster_bytes == 0 { 4096 } else { cluster_bytes };
+    let cluster = if cluster_bytes == 0 {
+        4096
+    } else {
+        cluster_bytes
+    };
     logical_bytes.div_ceil(cluster).saturating_mul(cluster)
 }
 

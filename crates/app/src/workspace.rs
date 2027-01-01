@@ -28,9 +28,17 @@ use crate::settings::{SettingsStore, TabLayout};
 use crate::theme::{self, UiFont as _};
 
 mod arrange;
+pub(crate) mod archive_modal;
 pub(crate) mod batch_rename_modal;
-pub(crate) mod disk_usage_modal;
 mod dialogs;
+pub(crate) mod disk_usage_modal;
+pub(crate) mod dupes_modal;
+pub(crate) mod git_modal;
+pub(crate) mod hash_modal;
+pub(crate) mod keymap_modal;
+pub(crate) mod organizer_modal;
+pub(crate) mod tags_modal;
+pub(crate) mod undo_modal;
 mod drag_watch;
 mod edit_layout;
 mod events;
@@ -70,6 +78,7 @@ mod tooltips;
 #[cfg(windows)]
 mod uninstall_page;
 pub(crate) mod update_page;
+pub(crate) mod vault_page;
 mod welcome;
 pub(crate) mod whats_new_page;
 pub(crate) use follow_rename::follow_rename_everywhere;
@@ -171,7 +180,13 @@ pub(crate) fn bind_keys(cx: &mut App) {
     menuprefs::bind_keys(cx);
     // The folder keys also work on the pages that cover a tab (Home, Settings, the Recycle Bin,
     // What's new), which step aside for the folder under them (#77).
-    for page in ["HomePage", "SettingsPage", "RecycleBin", "WhatsNewPage"] {
+    for page in [
+        "HomePage",
+        "SettingsPage",
+        "RecycleBin",
+        "VaultPage",
+        "WhatsNewPage",
+    ] {
         let page = Some(page);
         cx.bind_keys([
             KeyBinding::new("alt-left", crate::explorer::GoBack, page),

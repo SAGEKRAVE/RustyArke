@@ -38,11 +38,13 @@ use windows::Win32::Graphics::Dxgi::{
 };
 use windows::Win32::Media::MediaFoundation::{
     CLSID_MFMediaEngineClassFactory, IMFAttributes, IMFDXGIDeviceManager, IMFMediaEngine,
-    IMFMediaEngineClassFactory, IMFMediaEngineNotify, MF_MEDIA_ENGINE_CALLBACK,
+    IMFMediaEngineClassFactory, IMFMediaEngineEx, IMFMediaEngineNotify, MF_MEDIA_ENGINE_CALLBACK,
     MF_MEDIA_ENGINE_DXGI_MANAGER, MF_MEDIA_ENGINE_EVENT_ENDED, MF_MEDIA_ENGINE_EVENT_ERROR,
     MF_MEDIA_ENGINE_EVENT_LOADEDMETADATA, MF_MEDIA_ENGINE_EVENT_PAUSE,
-    MF_MEDIA_ENGINE_EVENT_PLAYING, MF_MEDIA_ENGINE_VIDEO_OUTPUT_FORMAT, MF_VERSION, MFARGB,
-    MFCreateAttributes, MFCreateDXGIDeviceManager, MFSTARTUP_FULL, MFShutdown, MFStartup,
+    MF_MEDIA_ENGINE_EVENT_PLAYING, MF_MEDIA_ENGINE_VIDEO_OUTPUT_FORMAT, MF_MT_MAJOR_TYPE,
+    MF_VERSION, MFARGB, MFCreateAttributes, MFCreateDXGIDeviceManager, MFMediaType_Audio,
+    MFMediaType_SAMI, MFMediaType_Script, MFMediaType_Subtitle, MFSTARTUP_FULL, MFShutdown,
+    MFStartup,
 };
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
@@ -85,6 +87,14 @@ pub struct Opened {
     pub duration: Option<f64>,
     /// Whether it has a sound track.
     pub has_audio: bool,
+    /// Media Foundation stream indices for selectable audio tracks.
+    pub audio_streams: Vec<u32>,
+    /// The selected track's position in `audio_streams`.
+    pub selected_audio_track: Option<usize>,
+    /// Media Foundation stream indices for selectable caption tracks.
+    pub subtitle_streams: Vec<u32>,
+    /// The selected caption track's position in `subtitle_streams`.
+    pub selected_subtitle_track: Option<usize>,
     /// The ring's textures, as NT handles valid in Arke's process ([`RING`] of them).
     pub handles: Vec<u64>,
     /// The LUID of the adapter the device was made on, as read back from the device (the same
@@ -213,6 +223,10 @@ pub struct Player {
     height: u32,
     /// The picture's size as the engine decodes it, to notice a change mid-stream.
     native: (u32, u32),
+    /// Media Foundation stream indices for the file's audio tracks.
+    audio_streams: Vec<u32>,
+    /// Media Foundation stream indices for embedded captions.
+    subtitle_streams: Vec<u32>,
     /// Where new textures go when the picture changes size, and how large they may be.
     arke_pid: u32,
     max: (u32, u32),
@@ -301,6 +315,8 @@ impl Player {
             width: 0,
             height: 0,
             native: (0, 0),
+            audio_streams: Vec::new(),
+            subtitle_streams: Vec::new(),
             arke_pid: request.arke_pid,
             max: (request.max_width, request.max_height),
             pending: Vec::new(),
@@ -327,6 +343,10 @@ impl Player {
         let duration = unsafe { player.engine.GetDuration() };
         // SAFETY: as above.
         let has_audio = unsafe { player.engine.HasAudio() }.as_bool();
+        player.audio_streams = player.enumerate_audio_streams();
+        let selected_audio_track = player.selected_audio_track();
+        player.subtitle_streams = player.enumerate_subtitle_streams();
+        let selected_subtitle_track = player.selected_subtitle_track();
         // An audio file has no picture: the engine reports no size (or fails to). It plays all the
         // same, with no textures; the sizes in the answer are 0 to tell Arke so.
         player.native = player.native_size().unwrap_or((0, 0));
@@ -343,6 +363,10 @@ impl Player {
             height,
             duration: (duration.is_finite() && duration > 0.).then_some(duration),
             has_audio,
+            audio_streams: player.audio_streams.clone(),
+            selected_audio_track,
+            subtitle_streams: player.subtitle_streams.clone(),
+            selected_subtitle_track,
             handles,
             adapter_luid,
         };
@@ -546,6 +570,107 @@ impl Player {
         if let Err(err) = unsafe { self.engine.SetVolume(volume.clamp(0., 1.)) } {
             log::info!("video: volume: {err}");
         }
+    }
+
+    /// Sets playback speed; Media Engine supports rates around normal playback.
+    pub fn set_playback_rate(&self, rate: f64) {
+        // SAFETY: plain call on the engine.
+        if let Err(err) = unsafe { self.engine.SetPlaybackRate(rate.clamp(0.5, 2.0)) } {
+            log::info!("video: playback rate: {err}");
+        }
+    }
+
+    /// Selects one audio track, leaving video and other stream selections unchanged.
+    pub fn select_audio_track(&self, index: usize) {
+        self.select_stream(&self.audio_streams, Some(index), "audio");
+    }
+
+    /// Selects an embedded caption track, or disables captions.
+    pub fn select_subtitle_track(&self, index: Option<usize>) {
+        self.select_stream(&self.subtitle_streams, index, "caption");
+    }
+
+    fn select_stream(&self, streams: &[u32], selected: Option<usize>, kind: &str) {
+        if selected.is_some_and(|index| index >= streams.len()) {
+            return;
+        }
+        let Ok(engine) = self.engine.cast::<IMFMediaEngineEx>() else {
+            return;
+        };
+        // Stage changes only for this stream type, preserving video and other tracks.
+        for (index, &stream) in streams.iter().enumerate() {
+            // SAFETY: stream indices came from this engine's stream enumeration.
+            if let Err(err) = unsafe { engine.SetStreamSelection(stream, Some(index) == selected) }
+            {
+                log::info!("video: select {kind} track: {err}");
+                return;
+            }
+        }
+        // SAFETY: commits the staged stream selection changes.
+        if let Err(err) = unsafe { engine.ApplyStreamSelections() } {
+            log::info!("video: apply {kind} track: {err}");
+        }
+    }
+
+    /// The selected audio track's position in the user-facing list.
+    fn selected_audio_track(&self) -> Option<usize> {
+        self.selected_stream(&self.audio_streams)
+    }
+
+    fn selected_subtitle_track(&self) -> Option<usize> {
+        self.selected_stream(&self.subtitle_streams)
+    }
+
+    fn selected_stream(&self, streams: &[u32]) -> Option<usize> {
+        let engine = self.engine.cast::<IMFMediaEngineEx>().ok()?;
+        streams.iter().position(|&stream| {
+            // SAFETY: stream indices came from this engine's stream enumeration.
+            unsafe { engine.GetStreamSelection(stream) }.is_ok_and(|selected| selected.as_bool())
+        })
+    }
+
+    /// Media Foundation stream indices whose major type is audio.
+    fn enumerate_audio_streams(&self) -> Vec<u32> {
+        self.enumerate_streams(&[MFMediaType_Audio])
+    }
+
+    /// Media Foundation stream indices whose major type is a supported caption format.
+    fn enumerate_subtitle_streams(&self) -> Vec<u32> {
+        self.enumerate_streams(&[MFMediaType_Subtitle, MFMediaType_SAMI, MFMediaType_Script])
+    }
+
+    fn enumerate_streams(&self, major_types: &[windows::core::GUID]) -> Vec<u32> {
+        let Ok(engine) = self.engine.cast::<IMFMediaEngineEx>() else {
+            return Vec::new();
+        };
+        // SAFETY: plain getter on the engine.
+        let Ok(count) = (unsafe { engine.GetNumberOfStreams() }) else {
+            return Vec::new();
+        };
+        (0..count)
+            .filter(|&stream| {
+                // SAFETY: stream comes from the engine's count; the attribute key is a constant.
+                let Ok(mut value) =
+                    (unsafe { engine.GetStreamAttribute(stream, &MF_MT_MAJOR_TYPE) })
+                else {
+                    return false;
+                };
+                // MF_MT_MAJOR_TYPE is a GUID-valued attribute (VT_CLSID).
+                let is_audio = unsafe {
+                    let inner = &*value.Anonymous.Anonymous;
+                    inner.vt == windows::Win32::System::Variant::VT_CLSID
+                        && !inner.Anonymous.puuid.is_null()
+                        && major_types.contains(&*inner.Anonymous.puuid)
+                };
+                // SAFETY: releases any allocation owned by the returned PROPVARIANT.
+                if let Err(err) = unsafe {
+                    windows::Win32::System::Com::StructuredStorage::PropVariantClear(&mut value)
+                } {
+                    log::debug!("video: clear stream attribute: {err}");
+                }
+                is_audio
+            })
+            .collect()
     }
 
     /// Mutes or unmutes the sound, keeping the volume.

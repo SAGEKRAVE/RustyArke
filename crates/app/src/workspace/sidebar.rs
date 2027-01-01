@@ -245,6 +245,8 @@ pub(super) struct SidebarProps {
     pub(super) home_open: bool,
     /// The Recycle Bin is showing in the active tab: its row is marked like the current folder.
     pub(super) recycle_open: bool,
+    /// The Vault page is showing in the active tab: its row is marked like the current folder.
+    pub(super) vault_open: bool,
     /// Settings is showing in the active tab: its button is marked, and clicking it closes it.
     pub(super) settings_open: bool,
     /// What's New is showing in the active tab: Back closes it.
@@ -268,6 +270,7 @@ impl SidebarProps {
         self.home_open
             || self.settings_open
             || self.recycle_open
+            || self.vault_open
             || self.whats_new_open
             || self.welcome_open
     }
@@ -806,6 +809,7 @@ pub(super) fn location_name(loc: &arke_core::Location) -> String {
         arke_core::Location::Page(arke_core::NavPage::RecycleBin) => {
             rust_i18n::t!("recycle.title").into_owned()
         }
+        arke_core::Location::Page(arke_core::NavPage::Vault) => "Vault".to_owned(),
     }
 }
 
@@ -973,6 +977,7 @@ impl Workspace {
         SidebarProps {
             home_open: self.home_open(),
             recycle_open: self.recycle_open(),
+            vault_open: self.vault_open(),
             settings_open: self.settings_open(),
             whats_new_open: self.whats_new_open(),
             welcome_open: self.welcome_open(),

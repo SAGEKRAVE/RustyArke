@@ -397,6 +397,8 @@ impl Player for GstPlayer {
         };
         let n_video = pipeline.playbin.property::<i32>("n-video");
         let n_audio = pipeline.playbin.property::<i32>("n-audio");
+        let n_text = pipeline.playbin.property::<i32>("n-text");
+        let current_text = pipeline.playbin.property::<i32>("current-text");
         let (missing, _) = drain(&pipeline.bus);
         // A picture it can't decode, with or without sound: as unplayable, so Quick Look keeps
         // the poster frame rather than play sound over nothing.
@@ -449,6 +451,25 @@ impl Player for GstPlayer {
             height,
             duration,
             has_audio: n_audio > 0,
+            audio_tracks: (0..n_audio.max(0) as usize)
+                .map(|index| arke_video::protocol::AudioTrack {
+                    index,
+                    label: format!("Audio {}", index + 1),
+                    selected: index
+                        == player
+                            .pipeline
+                            .playbin
+                            .property::<i32>("current-audio")
+                            .max(0) as usize,
+                })
+                .collect(),
+            subtitle_tracks: (0..n_text.max(0) as usize)
+                .map(|index| arke_video::protocol::SubtitleTrack {
+                    index,
+                    label: format!("Caption {}", index + 1),
+                    selected: current_text == index as i32,
+                })
+                .collect(),
             handles,
             adapter_luid: 0,
         };
@@ -482,6 +503,38 @@ impl Player for GstPlayer {
         let level = level.clamp(0., 1.);
         self.volume.set(level);
         self.pipeline.playbin.set_property("volume", level);
+    }
+
+    fn set_playback_rate(&self, rate: f64) {
+        let Some(position) = self.pipeline.playbin.query_position::<gst::ClockTime>() else {
+            return;
+        };
+        let rate = rate.clamp(0.5, 2.0);
+        let _ = self.pipeline.playbin.seek(
+            rate,
+            gst::SeekFlags::FLUSH | gst::SeekFlags::ACCURATE,
+            gst::SeekType::Set,
+            position,
+            gst::SeekType::None,
+            gst::ClockTime::NONE,
+        );
+    }
+
+    fn select_audio_track(&self, index: usize) {
+        let count = self.pipeline.playbin.property::<i32>("n-audio").max(0) as usize;
+        if index < count {
+            self.pipeline
+                .playbin
+                .set_property("current-audio", index as i32);
+        }
+    }
+
+    fn select_subtitle_track(&self, index: Option<usize>) {
+        let count = self.pipeline.playbin.property::<i32>("n-text").max(0) as usize;
+        let selected = index
+            .filter(|&index| index < count)
+            .map_or(-1, |index| index as i32);
+        self.pipeline.playbin.set_property("current-text", selected);
     }
 
     fn set_muted(&self, muted: bool) {

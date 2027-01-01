@@ -285,6 +285,8 @@ pub(crate) enum MenuCommand {
     DiskUsage,
     /// Open the Batch Rename window for the selected items.
     BatchRename,
+    /// Move selected ordinary files/folders into an encrypted RustyArke Vault.
+    MoveToVault,
     /// Split view, from the pane row's "⋯": synchronized browsing on or off.
     ToggleSync,
     /// Split view, from the pane row's "⋯": compare the two folders, or stop.

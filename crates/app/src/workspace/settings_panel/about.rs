@@ -29,21 +29,57 @@ pub(super) fn features(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElem
     let show_rf = p.panel.expanded.contains("features-rf");
     let items: &[(&str, &str)] = if show_rf {
         &[
-            ("Fast parallel copy engine", "CopyFile2-based multi-threaded small-file copy, speed cap, atomic replace, and VerifyMode (Off / Quick / Full)"),
-            ("Extended archive engine", "Pure-Rust RAR (rarchive), ISO 9660 / UDF (hadris), .zip editing, zip-bomb limits, and Zone.Identifier propagation"),
-            ("Colour tags & folder size cache", "Local JSON colour tags and persistent folder-size + size-on-disk cache across restarts"),
-            ("Git status & batch rename", "Read-only git status --porcelain=v2 parser and pattern/case/collision-checked batch rename engine"),
-            ("Organizing rules & disk usage", "Rule-based file organization (preview + undoable) and background squarified treemap disk usage"),
-            ("Address-bar commands", "Optional opt-in command execution (cmd, powershell, wt, code .); off by default"),
+            (
+                "Fast parallel copy engine",
+                "CopyFile2-based multi-threaded small-file copy, speed cap, atomic replace, and VerifyMode (Off / Quick / Full)",
+            ),
+            (
+                "Extended archive engine",
+                "Pure-Rust RAR (rarchive), ISO 9660 / UDF (hadris), .zip editing, zip-bomb limits, and Zone.Identifier propagation",
+            ),
+            (
+                "Colour tags & folder size cache",
+                "Local JSON colour tags and persistent folder-size + size-on-disk cache across restarts",
+            ),
+            (
+                "Git status & batch rename",
+                "Read-only git status --porcelain=v2 parser and pattern/case/collision-checked batch rename engine",
+            ),
+            (
+                "Organizing rules & disk usage",
+                "Rule-based file organization (preview + undoable) and background squarified treemap disk usage",
+            ),
+            (
+                "Address-bar commands",
+                "Optional opt-in command execution (cmd, powershell, wt, code .); off by default",
+            ),
         ]
     } else {
         &[
-            ("GPU-rendered UI & workspaces", "GPUI architecture with vertical tab sidebar, pinned tabs, named workspaces, split view, and folder compare"),
-            ("Whole-disk NTFS index & search", "Optional rustyarke-indexd MFT + USN journal service, fuzzy matching, and content search (PDF / Office / code)"),
-            ("Quick Look & preview pane", "Spacebar Quick Look and preview pane for PDF, Office documents, Markdown, syntax-highlighted code, and archives"),
-            ("Parallel ZIP & Recycle Bin", "Fast multi-worker ZIP extractor and parallel Recycle Bin purge with safe Windows Shell fallbacks"),
-            ("Privacy, updates & uninstall", "No telemetry, 24h update check (no silent install), Never connect to the internet switch, and clean uninstaller"),
-            ("Accessibility & Windows integration", "Screen-reader support, jump list, tray, safe USB eject, and side-by-side isolated CLSID / pipes"),
+            (
+                "GPU-rendered UI & workspaces",
+                "GPUI architecture with vertical tab sidebar, pinned tabs, named workspaces, split view, and folder compare",
+            ),
+            (
+                "Whole-disk NTFS index & search",
+                "Optional rustyarke-indexd MFT + USN journal service, fuzzy matching, and content search (PDF / Office / code)",
+            ),
+            (
+                "Quick Look & preview pane",
+                "Spacebar Quick Look and preview pane for PDF, Office documents, Markdown, syntax-highlighted code, and archives",
+            ),
+            (
+                "Parallel ZIP & Recycle Bin",
+                "Fast multi-worker ZIP extractor and parallel Recycle Bin purge with safe Windows Shell fallbacks",
+            ),
+            (
+                "Privacy, updates & uninstall",
+                "No telemetry, 24h update check (no silent install), Never connect to the internet switch, and clean uninstaller",
+            ),
+            (
+                "Accessibility & Windows integration",
+                "Screen-reader support, jump list, tray, safe USB eject, and side-by-side isolated CLSID / pipes",
+            ),
         ]
     };
 
@@ -54,9 +90,17 @@ pub(super) fn features(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElem
             .py(theme::s_4())
             .rounded(theme::r_4())
             .text_size(theme::fs_12())
-            .font_weight(if active { theme::FW_STRONG } else { gpui::FontWeight::NORMAL })
+            .font_weight(if active {
+                theme::FW_STRONG
+            } else {
+                gpui::FontWeight::NORMAL
+            })
             .when(active, |d| d.bg(theme::surface()))
-            .text_color(if active { theme::text() } else { theme::text_muted() })
+            .text_color(if active {
+                theme::text()
+            } else {
+                theme::text_muted()
+            })
             .cursor_pointer()
             .on_click(cx.listener(move |panel, _: &ClickEvent, _, cx| {
                 if target_rf {
@@ -69,31 +113,26 @@ pub(super) fn features(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElem
             .child(label)
     };
 
-    div()
-        .px(theme::s_16())
-        .py(theme::s_12())
+    let body = div()
         .flex()
         .flex_col()
         .gap(theme::s_12())
         .child(
             div()
                 .flex()
-                .items_center()
-                .justify_between()
-                .gap(theme::s_8())
-                .child(
-                    div()
-                        .text_size(theme::fs_13())
-                        .font_weight(theme::FW_STRONG)
-                        .child("Merged features"),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .gap(theme::s_4())
-                        .child(tab_btn("features-tab-arke", "From Arke (Base)", !show_rf, false))
-                        .child(tab_btn("features-tab-rf", "From rustyfiles (Ported)", show_rf, true)),
-                ),
+                .gap(theme::s_4())
+                .child(tab_btn(
+                    "features-tab-arke",
+                    "From Arke (Base)",
+                    !show_rf,
+                    false,
+                ))
+                .child(tab_btn(
+                    "features-tab-rf",
+                    "From rustyfiles (Ported)",
+                    show_rf,
+                    true,
+                )),
         )
         .children(items.iter().map(|(title, desc)| {
             div()
@@ -113,7 +152,22 @@ pub(super) fn features(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElem
                         .child(*desc),
                 )
         }))
-        .into_any_element()
+        .into_any_element();
+
+    super::rows::expander(
+        "why-rustyarke",
+        Icon::Info,
+        Cow::Borrowed("Why choose RustyArke?"),
+        Cow::Borrowed("Explore the core architecture from Arke and high-speed engines ported from rustyfiles"),
+        div()
+            .text_size(theme::fs_12())
+            .text_color(theme::text_subtle())
+            .child("Compare features")
+            .into_any_element(),
+        p.panel.expanded.contains("why-rustyarke"),
+        body,
+        cx,
+    )
 }
 
 pub(super) fn settings_file(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
@@ -278,6 +332,22 @@ fn about_header() -> AnyElement {
                             )
                             .into_owned(),
                         ),
+                )
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_muted())
+                        .child(format!(
+                            "Developed & maintained by {} · {}",
+                            crate::build_info::DEVELOPER_NAME,
+                            crate::build_info::DEVELOPER_EMAIL
+                        )),
+                )
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_subtle())
+                        .child("Forked from Arke (Koimsurai/Arke, AGPL-3.0) with selected engines ported from rustyfiles (gelenmedya/rustyfiles, MIT)."),
                 )
                 .child(about_legal()),
         )

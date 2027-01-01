@@ -253,6 +253,7 @@ impl Sidebar {
         let network_hidden = settings.is_hidden(SidebarSection::Network);
         let shelf_hidden = settings.is_hidden(SidebarSection::Shelf);
         let recycle_hidden = settings.is_hidden(SidebarSection::RecycleBin);
+        let vault_hidden = settings.is_hidden(SidebarSection::Vault);
         let favorites_hidden = settings.is_hidden(SidebarSection::Favorites);
         // While the layout editor is open, a hidden section keeps its place, faded.
         let editing = crate::layout::marks::on();
@@ -267,8 +268,10 @@ impl Sidebar {
             starts.push((*section, items.len()));
             let drawn_before = items.len();
             let rule = !items.is_empty() || below_tabs;
-            let under_favorites =
-                matches!(last, Some(Item::Favorites | Item::RecycleBin | Item::Shelf));
+            let under_favorites = matches!(
+                last,
+                Some(Item::Favorites | Item::RecycleBin | Item::Vault | Item::Shelf)
+            );
             match section {
                 Item::Home => {
                     if let Some(row) = self.render_home_button(true, cx) {
@@ -302,6 +305,18 @@ impl Sidebar {
                             items.push(section_rule("open-recycle"));
                         }
                         items.push(self.render_recycle_section(cx));
+                    }
+                }
+                Item::Vault => {
+                    if vault_hidden {
+                        if editing {
+                            items.push(hidden_section_row(Item::Vault));
+                        }
+                    } else {
+                        if rule && !under_favorites {
+                            items.push(section_rule("open-vault"));
+                        }
+                        items.push(self.render_vault_section(cx));
                     }
                 }
                 // The Shelf's rows (#323, #1028).

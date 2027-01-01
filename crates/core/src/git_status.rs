@@ -140,7 +140,9 @@ pub fn parse_porcelain_v2_z(root: PathBuf, raw: &[u8]) -> GitRepoStatus {
             // Rename/copy entry consumes an extra NUL-terminated original-path record.
             let _orig = parts.next();
             if let Some(path) = line.splitn(10, ' ').nth(9) {
-                status.files.insert(PathBuf::from(path), GitFileState::Renamed);
+                status
+                    .files
+                    .insert(PathBuf::from(path), GitFileState::Renamed);
             }
         } else if line.starts_with("u ") {
             if let Some(path) = line.splitn(11, ' ').nth(10) {
@@ -195,10 +197,7 @@ mod tests {
             st.files.get(Path::new("src/lib.rs")),
             Some(&GitFileState::Modified)
         );
-        assert_eq!(
-            st.dirs.get(Path::new("src")),
-            Some(&GitFileState::Modified)
-        );
+        assert_eq!(st.dirs.get(Path::new("src")), Some(&GitFileState::Modified));
         assert_eq!(
             st.files.get(Path::new("notes.txt")),
             Some(&GitFileState::Untracked)

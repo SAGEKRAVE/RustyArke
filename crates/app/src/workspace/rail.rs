@@ -591,7 +591,7 @@ impl Sidebar {
         if props.settings_open
             || props.whats_new_open
             || props.welcome_open
-            || ((props.recycle_open || props.home_open) && !can_back)
+            || ((props.recycle_open || props.home_open || props.vault_open) && !can_back)
         {
             // With Settings open, or a page with nothing before it, back closes
             // the page and shows the folder under it. Home and the Recycle Bin
@@ -611,6 +611,7 @@ impl Sidebar {
                     }
                     this.close_settings(&super::settings_panel::CloseSettings, window, cx);
                     this.close_recycle(window, cx);
+                    this.close_vault(window, cx);
                     this.close_home(window, cx);
                     this.close_whats_new(window, cx);
                 }),

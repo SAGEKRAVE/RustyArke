@@ -64,8 +64,8 @@ pub fn zip_add(
         path: archive.to_path_buf(),
         source,
     })?;
-    let mut reader =
-        ZipArchive::new(BufReader::new(src_file)).map_err(|source| ArchiveError::NotZip { source })?;
+    let mut reader = ZipArchive::new(BufReader::new(src_file))
+        .map_err(|source| ArchiveError::NotZip { source })?;
 
     let out_file = File::create(&part).map_err(|source| ArchiveError::Create {
         path: part.clone(),
@@ -101,7 +101,14 @@ pub fn zip_add(
             format!("{inner}/{name}")
         };
         if src.is_dir() {
-            add_dir_recursive(src, &target_base, &opts, &mut taken, &mut writer, &mut summary)?;
+            add_dir_recursive(
+                src,
+                &target_base,
+                &opts,
+                &mut taken,
+                &mut writer,
+                &mut summary,
+            )?;
         } else if src.is_file() {
             let unique = unique_inner_name(&target_base, &taken);
             taken.insert(unique.clone());
@@ -180,8 +187,8 @@ pub fn zip_delete(archive: &Path, targets: &[String]) -> Result<EditSummary, Arc
         path: archive.to_path_buf(),
         source,
     })?;
-    let mut reader =
-        ZipArchive::new(BufReader::new(src_file)).map_err(|source| ArchiveError::NotZip { source })?;
+    let mut reader = ZipArchive::new(BufReader::new(src_file))
+        .map_err(|source| ArchiveError::NotZip { source })?;
     let out_file = File::create(&part).map_err(|source| ArchiveError::Create {
         path: part.clone(),
         source,
@@ -225,8 +232,8 @@ pub fn zip_rename(archive: &Path, from: &str, to: &str) -> Result<EditSummary, A
         path: archive.to_path_buf(),
         source,
     })?;
-    let mut reader =
-        ZipArchive::new(BufReader::new(src_file)).map_err(|source| ArchiveError::NotZip { source })?;
+    let mut reader = ZipArchive::new(BufReader::new(src_file))
+        .map_err(|source| ArchiveError::NotZip { source })?;
     let out_file = File::create(&part).map_err(|source| ArchiveError::Create {
         path: part.clone(),
         source,
@@ -284,8 +291,8 @@ pub fn zip_create_dir(archive: &Path, inner_dir: &str) -> Result<EditSummary, Ar
         path: archive.to_path_buf(),
         source,
     })?;
-    let mut reader =
-        ZipArchive::new(BufReader::new(src_file)).map_err(|source| ArchiveError::NotZip { source })?;
+    let mut reader = ZipArchive::new(BufReader::new(src_file))
+        .map_err(|source| ArchiveError::NotZip { source })?;
     let out_file = File::create(&part).map_err(|source| ArchiveError::Create {
         path: part.clone(),
         source,

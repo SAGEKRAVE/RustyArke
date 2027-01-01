@@ -64,15 +64,11 @@ pub fn scan_tree(
     Ok(scan_dir(root, cluster_bytes, metric, cancel))
 }
 
-fn scan_dir(
-    dir: &Path,
-    cluster_bytes: u64,
-    metric: UsageMetric,
-    cancel: &AtomicBool,
-) -> DiskNode {
-    let name = dir
-        .file_name()
-        .map_or_else(|| dir.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned());
+fn scan_dir(dir: &Path, cluster_bytes: u64, metric: UsageMetric, cancel: &AtomicBool) -> DiskNode {
+    let name = dir.file_name().map_or_else(
+        || dir.to_string_lossy().into_owned(),
+        |n| n.to_string_lossy().into_owned(),
+    );
     let mut children = Vec::new();
     let mut logical_sum = 0u64;
     let mut on_disk_sum = 0u64;

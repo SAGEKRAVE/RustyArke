@@ -31,6 +31,8 @@ pub enum NavPage {
     Home,
     /// The Recycle Bin page.
     RecycleBin,
+    /// The Encrypted Vault page.
+    Vault,
 }
 
 /// Where a pane can be, and so what back and forward step through: a folder, or a page over it.

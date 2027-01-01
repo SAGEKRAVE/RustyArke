@@ -269,11 +269,19 @@ impl Explorer {
                 if let Some(dir) = self.current_path().map(std::path::Path::to_path_buf) {
                     let names: Vec<String> = targets
                         .iter()
-                        .filter_map(|(p, _)| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+                        .filter_map(|(p, _)| {
+                            p.file_name().map(|n| n.to_string_lossy().into_owned())
+                        })
                         .collect();
                     if !names.is_empty() {
                         crate::workspace::batch_rename_modal::open(dir, names, cx);
                     }
+                }
+            }
+            C::MoveToVault => {
+                let paths: Vec<PathBuf> = targets.into_iter().map(|(p, _)| p).collect();
+                if !paths.is_empty() {
+                    crate::workspace::vault_page::queue_move_to_vault(paths, cx);
                 }
             }
             C::OpenFileLocation => {

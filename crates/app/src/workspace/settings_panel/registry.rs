@@ -515,6 +515,14 @@ pub(super) static ROWS: &[Row] = &[
         &s.language
     ))),
     Row::new(
+        (P::General, G::GeneralTop, 20),
+        "never_connect_internet",
+        "update.never_connect",
+        general::never_connect,
+    )
+    .words(&["offline", "privacy", "internet", "network", "cloud"])
+    .holds(on_off!(never_connect_internet)),
+    Row::new(
         (P::General, G::Startup, 10),
         "autostart",
         startup::AUTOSTART_TITLE,
@@ -1025,6 +1033,14 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["recycle bin", "favorites"])
     .holds(on_off!(recycle_pinned)),
+    Row::new(
+        (P::SidebarHome, G::Sidebar, 45),
+        "vault-hidden",
+        "Hide Vault controls",
+        tabs_sidebar::vault_hidden,
+    )
+    .words(&["vault", "encrypt", "privacy", "hide", "lock"])
+    .holds(on_off!(vault_hidden)),
     Row::new(
         (P::SidebarHome, G::Sidebar, 50),
         "home-recent-files",

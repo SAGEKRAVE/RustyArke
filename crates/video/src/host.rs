@@ -45,6 +45,10 @@ pub struct Opened {
     pub duration: Option<f64>,
     /// Whether it has sound.
     pub has_audio: bool,
+    /// Audio streams selectable by the user.
+    pub audio_tracks: Vec<crate::protocol::AudioTrack>,
+    /// Caption streams selectable by the user.
+    pub subtitle_tracks: Vec<crate::protocol::SubtitleTrack>,
     /// The handles of the frames' memory (see [`crate::protocol`]).
     pub handles: Vec<u64>,
     /// The adapter the decoder got (Windows).
@@ -100,6 +104,12 @@ pub trait Player: Sized {
     fn seek(&self, seconds: f64);
     /// Sets the volume (0 to 1).
     fn set_volume(&self, level: f64);
+    /// Sets playback speed (1.0 is normal speed).
+    fn set_playback_rate(&self, rate: f64);
+    /// Selects an audio stream by host index; unsupported by default.
+    fn select_audio_track(&self, _index: usize) {}
+    /// Selects a caption stream, or turns captions off when no index is supplied.
+    fn select_subtitle_track(&self, _index: Option<usize>) {}
     /// Mutes or unmutes.
     fn set_muted(&self, muted: bool);
     /// Whether it plays.
@@ -251,6 +261,8 @@ fn carry_out<P: Player>(
                         height: opened.height,
                         duration: opened.duration,
                         has_audio: opened.has_audio,
+                        audio_tracks: opened.audio_tracks.clone(),
+                        subtitle_tracks: opened.subtitle_tracks.clone(),
                         handles: opened.handles,
                         adapter: opened.adapter_luid,
                     })
@@ -273,6 +285,9 @@ fn carry_out<P: Player>(
                     Command::Pause => player.pause(),
                     Command::Seek { seconds } => player.seek(seconds),
                     Command::Volume { level } => player.set_volume(level),
+                    Command::PlaybackRate { rate } => player.set_playback_rate(rate),
+                    Command::SelectAudioTrack { index } => player.select_audio_track(index),
+                    Command::SelectSubtitleTrack { index } => player.select_subtitle_track(index),
                     Command::Mute { muted } => player.set_muted(muted),
                     Command::Open { .. } | Command::Close => {}
                 }

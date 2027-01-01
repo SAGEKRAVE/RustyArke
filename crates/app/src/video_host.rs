@@ -93,6 +93,26 @@ impl arke_video::host::Player for WindowsPlayer {
             height: opened.height,
             duration: opened.duration,
             has_audio: opened.has_audio,
+            audio_tracks: opened
+                .audio_streams
+                .iter()
+                .enumerate()
+                .map(|(index, _)| arke_video::protocol::AudioTrack {
+                    index,
+                    label: format!("Audio {}", index + 1),
+                    selected: opened.selected_audio_track == Some(index),
+                })
+                .collect(),
+            subtitle_tracks: opened
+                .subtitle_streams
+                .iter()
+                .enumerate()
+                .map(|(index, _)| arke_video::protocol::SubtitleTrack {
+                    index,
+                    label: format!("Caption {}", index + 1),
+                    selected: opened.selected_subtitle_track == Some(index),
+                })
+                .collect(),
             handles: opened.handles,
             adapter_luid: opened.adapter_luid,
         };
@@ -109,6 +129,15 @@ impl arke_video::host::Player for WindowsPlayer {
     }
     fn set_volume(&self, level: f64) {
         self.0.set_volume(level);
+    }
+    fn set_playback_rate(&self, rate: f64) {
+        self.0.set_playback_rate(rate);
+    }
+    fn select_audio_track(&self, index: usize) {
+        self.0.select_audio_track(index);
+    }
+    fn select_subtitle_track(&self, index: Option<usize>) {
+        self.0.select_subtitle_track(index);
     }
     fn set_muted(&self, muted: bool) {
         self.0.set_muted(muted);
@@ -864,6 +893,8 @@ pub(crate) mod tests {
                 height: 36,
                 duration: Some(10.),
                 has_audio: true,
+                audio_tracks: Vec::new(),
+                subtitle_tracks: Vec::new(),
                 handles,
                 adapter_luid: request.adapter_luid,
             };
@@ -890,6 +921,7 @@ pub(crate) mod tests {
             self.position.set(seconds);
         }
         fn set_volume(&self, _level: f64) {}
+        fn set_playback_rate(&self, _rate: f64) {}
         fn set_muted(&self, _muted: bool) {}
         fn playing(&self) -> bool {
             self.playing.get()

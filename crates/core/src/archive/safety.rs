@@ -23,7 +23,9 @@ pub(crate) fn check_bomb_limits(
 ) -> Result<(), ArchiveError> {
     if entries > MAX_ARCHIVE_ENTRIES {
         return Err(ArchiveError::UnsupportedMethod {
-            method: format!("archive exceeds maximum entry limit ({entries} > {MAX_ARCHIVE_ENTRIES})"),
+            method: format!(
+                "archive exceeds maximum entry limit ({entries} > {MAX_ARCHIVE_ENTRIES})"
+            ),
         });
     }
     if declared_bytes > MAX_EXTRACT_BYTES {
@@ -115,9 +117,11 @@ mod tests {
         {
             let f = fs::File::create(&archive_path).unwrap();
             let mut zw = zip::ZipWriter::new(f);
-            zw.start_file("keep.txt", SimpleFileOptions::default()).unwrap();
+            zw.start_file("keep.txt", SimpleFileOptions::default())
+                .unwrap();
             zw.write_all(b"keep-bytes").unwrap();
-            zw.start_file("drop.txt", SimpleFileOptions::default()).unwrap();
+            zw.start_file("drop.txt", SimpleFileOptions::default())
+                .unwrap();
             zw.write_all(b"drop-bytes").unwrap();
             zw.finish().unwrap();
         }
@@ -170,7 +174,10 @@ mod tests {
 
     #[test]
     fn iso_detection_and_corrupt_error() {
-        assert_eq!(crate::archive::archive_kind("win11.iso"), Some(ArchiveKind::Iso));
+        assert_eq!(
+            crate::archive::archive_kind("win11.iso"),
+            Some(ArchiveKind::Iso)
+        );
         let tmp = tempfile::tempdir().unwrap();
         let bad_iso = tmp.path().join("bad.iso");
         fs::write(&bad_iso, b"not-an-iso").unwrap();

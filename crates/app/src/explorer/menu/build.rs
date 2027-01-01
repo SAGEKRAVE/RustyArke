@@ -282,10 +282,11 @@ impl Explorer {
             .map(|e| t!("menu.redo_op", op = t!(e.verb)).into_owned());
         let (hidden, order) = {
             let settings = &SettingsStore::global(cx).read(cx).settings;
-            (
-                settings.menu_hidden.clone(),
-                crate::menu_order::ranks(&settings.menu_order),
-            )
+            let mut hidden = settings.menu_hidden.clone();
+            if settings.vault_hidden {
+                hidden.push("move_to_vault".to_owned());
+            }
+            (hidden, crate::menu_order::ranks(&settings.menu_order))
         };
         let apps = open_with_list(&SettingsStore::global(cx).read(cx).settings);
         let cloud = self.cloud_state(&targets);
@@ -938,6 +939,9 @@ impl Explorer {
         if targets.len() >= 2 {
             entries.push(item("Batch rename…", None, C::BatchRename));
         }
+        if !targets.is_empty() {
+            entries.push(item("Move to Vault…", None, C::MoveToVault));
+        }
         entries.push(item(
             lab("copy_path", t!("menu.copy_path")),
             None,
@@ -1281,6 +1285,7 @@ fn pref_key(entry: &MenuEntry) -> Option<&'static str> {
             C::KeepOnDevice | C::FreeUpSpace => Some("cloud"),
             C::AddToShelf => Some("shelf"),
             C::MoveToNewFolder => Some("move_new_folder"),
+            C::MoveToVault => Some("move_to_vault"),
             _ => None,
         },
         MenuEntry::Submenu { shell: true, .. } => Some("more_options"),
@@ -1328,6 +1333,7 @@ const fn local_only(command: &MenuCommand) -> bool {
             | C::NewOfType(_)
             | C::OpenFileLocation
             | C::ToggleSearchNetwork
+            | C::MoveToVault
     )
 }
 

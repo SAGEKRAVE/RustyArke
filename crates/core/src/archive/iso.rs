@@ -15,7 +15,9 @@ use hadris_storage::sync::StreamDevice;
 use hadris_storage::{BlockSize, ReadOnly};
 use hadris_udf::sync::UdfFs;
 
-use super::safety::{MAX_ARCHIVE_ENTRIES, check_bomb_limits, copy_zone_identifier, validate_entry_path};
+use super::safety::{
+    MAX_ARCHIVE_ENTRIES, check_bomb_limits, copy_zone_identifier, validate_entry_path,
+};
 use super::{
     ArchiveError, ArchiveItem, ArchiveListing, ExtractOptions, ExtractProgress, ExtractSummary,
     safe_relative_path,
@@ -58,11 +60,12 @@ fn walk_fs<F: FileSystem>(fs: &mut F) -> Result<Vec<IsoNode>, ArchiveError> {
         }
         let mut children = Vec::new();
         let mut cursor = DirCursor::START;
-        while let Some(entry) = fs.readdir(dir, cursor).map_err(|err| {
-            ArchiveError::UnsupportedMethod {
-                method: format!("ISO readdir error: {err}"),
-            }
-        })? {
+        while let Some(entry) =
+            fs.readdir(dir, cursor)
+                .map_err(|err| ArchiveError::UnsupportedMethod {
+                    method: format!("ISO readdir error: {err}"),
+                })?
+        {
             cursor = entry.next_cursor();
             let name = String::from_utf8_lossy(entry.name().as_bytes()).into_owned();
             if name == "." || name == ".." || name.is_empty() {
@@ -119,11 +122,10 @@ fn with_mounted<T>(
         return f_udf(&mut udf);
     }
     let dev = open_device(path)?;
-    let mut iso = IsoFs::mount(dev, MountOptions::new()).map_err(|err| {
-        ArchiveError::UnsupportedMethod {
+    let mut iso =
+        IsoFs::mount(dev, MountOptions::new()).map_err(|err| ArchiveError::UnsupportedMethod {
             method: format!("ISO mount failed: {err}"),
-        }
-    })?;
+        })?;
     f_iso(&mut iso)
 }
 
@@ -204,7 +206,11 @@ fn extract_fs<F: FileSystem>(
                 source,
             })?;
         }
-        let mut out = match fs::OpenOptions::new().write(true).create_new(true).open(&target) {
+        let mut out = match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&target)
+        {
             Ok(f) => f,
             Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {
                 summary.skipped_existing += 1;
@@ -224,11 +230,11 @@ fn extract_fs<F: FileSystem>(
             })?;
         let mut offset = 0u64;
         loop {
-            let n = fs_img
-                .read(node.id, offset, &mut buf)
-                .map_err(|err| ArchiveError::UnsupportedMethod {
+            let n = fs_img.read(node.id, offset, &mut buf).map_err(|err| {
+                ArchiveError::UnsupportedMethod {
                     method: format!("ISO read entry failed: {err}"),
-                })?;
+                }
+            })?;
             if n == 0 {
                 break;
             }

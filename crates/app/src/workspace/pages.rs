@@ -39,6 +39,8 @@ pub(super) struct Pages {
     pub(super) settings: Option<super::settings_panel::SettingsPage>,
     /// Open Recycle Bin page.
     pub(super) recycle: Option<super::recycle_page::RecyclePage>,
+    /// Open Encrypted Vault page.
+    pub(super) vault: Option<super::vault_page::VaultPage>,
     /// A question about the whole Recycle Bin asked without its page (#1057).
     pub(super) recycle_ask: Option<(
         gpui::Entity<crate::recycle_bin::RecycleBin>,
@@ -63,6 +65,7 @@ pub(super) struct Pages {
 pub(super) enum PageKind {
     Settings,
     Recycle,
+    Vault,
     Home,
     WhatsNew,
     Welcome,
@@ -73,6 +76,7 @@ impl PageKind {
         let title = match self {
             Self::Settings => rust_i18n::t!("settings.title"),
             Self::Recycle => rust_i18n::t!("recycle.title"),
+            Self::Vault => std::borrow::Cow::Borrowed("Vault"),
             Self::Home => rust_i18n::t!("home.title"),
             Self::WhatsNew => rust_i18n::t!("whats_new.title"),
             Self::Welcome => rust_i18n::t!("onboarding.welcome"),
@@ -84,6 +88,7 @@ impl PageKind {
         match self {
             Self::Settings => Icon::Settings,
             Self::Recycle => Icon::Trash,
+            Self::Vault => Icon::Lock,
             Self::Home => Icon::KfHome,
             Self::WhatsNew => Icon::Bolt,
             Self::Welcome => Icon::Explorer,
@@ -100,6 +105,9 @@ impl Pages {
         }
         if self.recycle.as_ref().is_some_and(|p| owns(&p.owner)) {
             return Some(PageKind::Recycle);
+        }
+        if self.vault.as_ref().is_some_and(|p| owns(&p.owner)) {
+            return Some(PageKind::Vault);
         }
         if self.homes.iter().any(|p| owns(&p.owner)) {
             return Some(PageKind::Home);
@@ -126,6 +134,9 @@ impl Pages {
         if self.recycle.as_ref().is_some_and(|p| p.owner.view == view) {
             self.recycle = None;
         }
+        if self.vault.as_ref().is_some_and(|p| p.owner.view == view) {
+            self.vault = None;
+        }
         self.homes.retain(|p| p.owner.view != view);
         if self
             .whats_new
@@ -146,6 +157,7 @@ impl Pages {
         let owners = [
             self.settings.as_mut().map(|p| &mut p.owner),
             self.recycle.as_mut().map(|p| &mut p.owner),
+            self.vault.as_mut().map(|p| &mut p.owner),
             self.whats_new.as_mut().map(|p| &mut p.owner),
             self.welcome.as_mut().map(|p| &mut p.owner),
         ];
@@ -261,6 +273,10 @@ impl Workspace {
                 self.pages.recycle = None;
                 self.show_recycle(false, window, cx);
             }
+            arke_core::NavPage::Vault => {
+                self.pages.vault = None;
+                self.show_vault(window, cx);
+            }
         }
         cx.notify();
     }
@@ -283,6 +299,14 @@ impl Workspace {
         {
             self.pages.recycle = None;
         }
+        if self
+            .pages
+            .vault
+            .as_ref()
+            .is_some_and(|p| p.owner.view == id)
+        {
+            self.pages.vault = None;
+        }
         self.focus_active(window, cx);
         cx.notify();
     }
@@ -292,6 +316,7 @@ impl Workspace {
     pub(super) fn sync_history_pages(&mut self, cx: &mut Context<Self>) {
         let shown = |owner: Option<&Owner>| owner.map(|o| o.view);
         let recycle = shown(self.pages.recycle.as_ref().map(|p| &p.owner));
+        let vault = shown(self.pages.vault.as_ref().map(|p| &p.owner));
         let views: Vec<_> = self
             .tabs
             .iter()
@@ -305,6 +330,7 @@ impl Workspace {
                     self.pages.homes.iter().any(|p| p.owner.view == id)
                 }
                 Some(arke_core::NavPage::RecycleBin) => recycle == Some(id),
+                Some(arke_core::NavPage::Vault) => vault == Some(id),
             };
             if covered {
                 continue;
@@ -330,6 +356,8 @@ impl Workspace {
             self.pages.settings.take().map(|p| p.owner)
         } else if self.recycle_open() {
             self.pages.recycle.take().map(|p| p.owner)
+        } else if self.vault_open() {
+            self.pages.vault.take().map(|p| p.owner)
         } else if self.whats_new_open() {
             self.pages.whats_new.take().map(|p| p.owner)
         } else if self.welcome_open() {
@@ -344,6 +372,7 @@ impl Workspace {
         self.home_open()
             || self.settings_open()
             || self.recycle_open()
+            || self.vault_open()
             || self.whats_new_open()
             || self.welcome_open()
     }
@@ -383,6 +412,9 @@ impl Workspace {
         }
         if self.recycle_open() {
             return self.recycle_focus(cx);
+        }
+        if self.vault_open() {
+            return self.vault_focus(cx);
         }
         if self.home_open() {
             return self.home_focus(cx);
@@ -446,6 +478,7 @@ impl Workspace {
                 PageKind::Home => self.open_home_fresh(true, true, window, cx),
                 PageKind::Settings => self.open_settings(&super::OpenSettings, window, cx),
                 PageKind::Recycle => self.open_recycle(true, window, cx),
+                PageKind::Vault => self.open_vault(true, window, cx),
                 PageKind::WhatsNew | PageKind::Welcome => {}
             }
             return;
@@ -453,6 +486,7 @@ impl Workspace {
         let existing = match kind {
             PageKind::Settings => self.pages.settings.as_ref().map(|p| &p.owner),
             PageKind::Recycle => self.pages.recycle.as_ref().map(|p| &p.owner),
+            PageKind::Vault => self.pages.vault.as_ref().map(|p| &p.owner),
             PageKind::Home | PageKind::WhatsNew | PageKind::Welcome => None,
         };
         if let Some(ix) = existing.and_then(|owner| self.tab_of(owner)) {
@@ -466,6 +500,7 @@ impl Workspace {
             PageKind::Home => self.open_home_fresh(true, true, window, cx),
             PageKind::Settings => self.open_settings(&super::OpenSettings, window, cx),
             PageKind::Recycle => self.open_recycle(true, window, cx),
+            PageKind::Vault => self.open_vault(true, window, cx),
             PageKind::WhatsNew | PageKind::Welcome => return,
         }
         // The page took the tab it opened as the active one: the tab that was shown comes back.
@@ -536,17 +571,18 @@ impl Workspace {
                 self.home_open()
                     || self.settings_open()
                     || self.recycle_open()
+                    || self.vault_open()
                     || self.whats_new_open()
                     || self.welcome_open()
             })
             .map(|(title, _)| title);
         if let Some(page) = page {
-            return format!("{page} - Arke");
+            return format!("{page} - RustyArke");
         }
         let explorer = view.read(cx);
         match explorer.display_path() {
-            Some(_) => format!("{} - Arke", explorer.tab_title()),
-            None => "Arke".into(),
+            Some(_) => format!("{} - RustyArke", explorer.tab_title()),
+            None => "RustyArke".into(),
         }
     }
 
