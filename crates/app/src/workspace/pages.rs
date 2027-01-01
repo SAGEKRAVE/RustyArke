@@ -533,7 +533,7 @@ impl Workspace {
         self.open_tab(path, at, true, window, cx);
     }
 
-    /// Closes the page, along with its tab if the tab was opened for it.
+    /// Closes the page, along with its tab if the tab was opened for it (and isn't split).
     pub(super) fn dismiss_page(
         &mut self,
         owner: &Owner,
@@ -543,6 +543,7 @@ impl Workspace {
         if owner.own_tab
             && let Some(ix) = self.tab_of(owner)
             && self.tabs.len() > 1
+            && self.tabs[ix].panes.len() == 1
         {
             let opener = owner.opener.and_then(|view| {
                 self.tabs

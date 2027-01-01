@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="crates/app/assets/brand/arke-96.png" alt="RustyArke Logo" width="88" height="88" />
+<img src="crates/app/assets/brand/arke-source.png" alt="RustyArke Logo" width="96" height="96" />
 
 # RustyArke
 
@@ -26,6 +26,23 @@ Maintained by **SAGEKRAVE** · [krave@renderfrost.com](mailto:krave@renderfrost.
 [Download Latest Release](https://github.com/SAGEKRAVE/RustyArke/releases/latest) · [Features](#-features) · [Benchmarks](#-benchmarks) · [Build from Source](#-building-from-source) · [Security](SECURITY.md)
 
 </div>
+
+---
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="RustyArke Home" width="49%" />
+  <img src="docs/screenshots/split-view.png" alt="RustyArke Split View" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/quick-look-player.png" alt="Quick Look Video Player" width="49%" />
+  <img src="docs/screenshots/appearance-settings.png" alt="Appearance Settings" width="49%" />
+</p>
+
+| Home & Drives | Split View | Quick Look Player | Appearance Settings |
+|:---:|:---:|:---:|:---:|
+| Fast dashboard with Favorites & storage bars | Dual-pane browsing with independent tabs | Built-in video player with snappy speed slider & subtitles | Light/Dark/System themes, accent colors & Mica |
 
 ---
 
