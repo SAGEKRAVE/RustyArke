@@ -1,84 +1,123 @@
+<div align="center">
+
+<img src="crates/app/assets/brand/arke-96.png" alt="RustyArke Logo" width="88" height="88" />
+
 # RustyArke
 
-**RustyArke** is a single-executable, GPU-rendered Windows file explorer written in Rust (`GPUI`). It is built on [Arke](https://github.com/Koimsurai/Arke) (`AGPL-3.0-only`) and selectively ports high-performance engines and utilities from [rustyfiles](https://github.com/gelenmedya/rustyfiles) (`MIT`).
+**A fast, single-executable, GPU-rendered Windows file explorer written in Rust (`GPUI`).**
 
-## Priorities
+Built on [Arke](https://github.com/Koimsurai/Arke) (`AGPL-3.0-only`) with high-performance engines ported from [rustyfiles](https://github.com/gelenmedya/rustyfiles) (`MIT`).  
+Maintained by **SAGEKRAVE** · [krave@renderfrost.com](mailto:krave@renderfrost.com)
 
-1. **Data safety first** — copy/move never deletes a source before completion, conflicts never silently overwrite, and automatic rules never permanently delete.
-2. **Privacy & security** — no telemetry or analytics; update checks run at most once every 24 hours with silent auto-install disabled by default (`update_auto: false`), plus a **Never connect to the internet** (`never_connect_internet`) master switch.
-3. **Responsiveness** — listing, sorting, indexing, search, thumbnails, folder sizes, archives, and file operations run off the UI thread.
+<p>
+  <a href="https://github.com/SAGEKRAVE/RustyArke/releases/latest">
+    <img src="https://img.shields.io/github/v/release/SAGEKRAVE/RustyArke?style=flat-square&color=22c55e&label=release" alt="Latest Release" />
+  </a>
+  <a href="https://github.com/SAGEKRAVE/RustyArke/releases">
+    <img src="https://img.shields.io/github/downloads/SAGEKRAVE/RustyArke/total?style=flat-square&color=3b82f6" alt="Downloads" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/license-AGPL--3.0-orange?style=flat-square" alt="License" />
+  </a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?style=flat-square" alt="Windows 10 | 11" />
+  <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20GPUI-dea584?style=flat-square" alt="Rust + GPUI" />
+</p>
 
-## Features
+[Download Latest Release](https://github.com/SAGEKRAVE/RustyArke/releases/latest) · [Features](#-features) · [Benchmarks](#-benchmarks) · [Build from Source](#-building-from-source) · [Security](SECURITY.md)
 
-### Core Explorer (from Arke)
-- Vertical tab sidebar, pinned tabs, named workspaces, split view with synchronized browsing and folder compare
-- Instant whole-disk name search with optional background NTFS MFT + USN journal service (`rustyarke-indexd.exe`), plus rich search syntax (`type:`, `ext:`, `size:`, `dm:`, `content:`, `folder\name`) and fuzzy matching
-- Quick Look (`Space`) and preview pane for PDF, Office documents, Markdown, code with syntax highlighting, archives, and media
-- Fast parallel Recycle Bin purge with safe Windows Shell fallbacks for network shares, OneDrive placeholders, in-use files, and policies
-- Windows 10 & 11 support, screen-reader accessibility, jump list, tray, safe USB eject, and clean uninstallation
+</div>
 
-### Ported / Integrated from rustyfiles
-- **Fast parallel copy engine** (`crates/copyengine`, behind the `CopyEngine` trait) with `VerifyMode::{Off, Quick, Full}`, speed cap, atomic replace, and property/fault-injection tests (`26.3x` faster than Windows `IFileOperation` on 10,000 small files in Phase 1 benchmarks)
-- **Extended archive engine** (`crates/core/src/archive/{rar,iso,edit,safety}.rs`): pure-Rust RAR (`rarchive`), ISO 9660 / UDF (`hadris-iso` / `hadris-udf`), `.zip` editing (`zip_add`, `zip_delete`, `zip_rename`, `zip_create_dir`), zip-bomb limits (`100x` / `16 GiB`), path-traversal/ADS validation, and `Zone.Identifier` propagation alongside Arke's parallel ZIP extractor
-- **Local colour tags** (`crates/core/src/tags.rs`), **persistent folder size cache** (`crates/core/src/folder_size_cache.rs`), and **read-only Git status** (`crates/core/src/git_status.rs`, `crates/platform/src/git.rs`)
-- **Folder organizing rules** (`crates/core/src/organize.rs`), **disk usage & squarified treemap** (`crates/core/src/disk_usage.rs`, `crates/core/src/treemap.rs`), **address-bar commands** (`crates/core/src/addrcmd.rs`, `address_commands: false` by default), and **batch rename engine** (`crates/core/src/batch_rename.rs`)
+---
 
-### Experimental / Opt-In Notes
-- `never_connect_internet` disables all outbound network connections from the app.
-- `address_commands` (`cmd`, `powershell`, `wt`, `code .` in the address bar) is **disabled by default**; real filesystem paths always take precedence.
-- `show_git_status` is **disabled by default** and runs `git status --porcelain=v2 -z` with smudge/process filters and network fetches disabled.
-- Several ported backend engines (`crates/copyengine`, `organize`, `disk_usage`/`treemap`, `tags`, `folder_size_cache`, `batch_rename`) are implemented and unit-tested at the library/platform layer and are ready for full UI wiring or incremental rollout.
+## Why RustyArke?
 
-## Install, Verify, and Uninstall
+| Priority | How RustyArke Delivers |
+|---|---|
+| **Data safety first** | Copy/move never deletes a source before completion, conflicts never silently overwrite, and automatic rules never permanently delete. |
+| **Privacy & control** | Zero telemetry or analytics. A top-level **Never connect to the internet** master switch in **Settings › General** disables updates, download routes, and auto-detected cloud drives. |
+| **Built for speed** | GPU-rendered `GPUI` interface where listing, sorting, indexing, search, thumbnails, folder sizes, archives, and file operations all run off the UI thread. |
+| **Portable by design** | Runs as a single `rustyarke.exe` with no installer, no external runtime, and isolated side-by-side CLSID / named pipes. |
 
-- **Portable / Single Executable**: Run `rustyarke.exe` directly — no installer or external runtime is required.
-- **Data Locations**:
-  - Settings: `%APPDATA%\RustyArke`
-  - Index, logs (`rustyarke.log`), and updates: `%LOCALAPPDATA%\RustyArke`
-  - Optional opt-in Arke settings import is available via `arke_core::import_arke::import_arke_settings` (never runs automatically).
-- **Side-by-Side Identifiers**: RustyArke uses its own CLSID (`{C4E91A72-8B3D-4F16-9A2E-7D5F0B3C8149}`), named pipes (`\\.\pipe\rustyarke*`), and service name (`RustyArkeIndex`), so it can coexist cleanly with Arke and rustyfiles.
-- **Verification**: Release artifacts are designed to be verified via SHA-256 checksums and `gh attestation verify` (see `SECURITY.md` for reporting and verification details).
-- **Uninstall**:
-  - Use **Settings > About > Remove**, or run:
-    - `rustyarke.exe --uninstall` (interactive)
-    - `rustyarke.exe --uninstall --keep-settings`
-    - `rustyarke.exe --uninstall --quiet`
-    - `rustyarke.exe --uninstall --dry-run`
-  - To restore Windows File Explorer as the default folder handler: `rustyarke.exe --restore-explorer`
+---
 
-## Building from Source
+## ✨ Features
 
-Prerequisites on Windows 10/11:
+### Core Explorer *(from Arke)*
+- **Workspaces & Layout** — Vertical tab sidebar, pinned tabs, named workspaces, split view with synchronized browsing, and folder compare.
+- **Instant Whole-Disk Search** — Optional background NTFS MFT + USN journal daemon (`rustyarke-indexd.exe`), fuzzy matching, and rich query syntax (`type:`, `ext:`, `size:`, `dm:`, `content:`, `folder\name`).
+- **Quick Look & Built-in Media Player** — Press `Space` to preview PDF, Office docs, Markdown, syntax-highlighted code, archives, and media.
+  - Snappy rounded playback speed slider (`0.50×` – `2.00×` in `0.25×` steps) with tick marks and one-click preset pills.
+  - Redesigned dark **Playback settings** popover with audio/caption track selectors.
+  - **Live GPUI subtitle overlay** supporting sidecar `.srt`/`.vtt` files and embedded text subtitle streams (via `ffprobe`/`ffmpeg`).
+- **Parallel ZIP & Recycle Bin** — Multi-worker ZIP extraction and parallel Recycle Bin purge with safe Windows Shell fallbacks.
+- **Accessibility & Windows Integration** — Screen-reader support, jump list, system tray, safe USB eject, and clean uninstallation.
+
+### High-Performance Engines *(ported from rustyfiles)*
+- **Fast Parallel Copy Engine** (`crates/copyengine`) — Multi-threaded copy with `VerifyMode::{Off, Quick, Full}`, speed cap, atomic replace, and property/fault-injection tests (`26.3×` faster than Windows `IFileOperation` on 10,000 small files).
+- **Extended Archive Engine** (`crates/core/src/archive/`) — Pure-Rust RAR (`rarchive`), ISO 9660 / UDF (`hadris-iso` / `hadris-udf`), `.zip` editing (`add`/`delete`/`rename`/`mkdir`), zip-bomb limits (`100×` / `16 GiB`), path-traversal/ADS validation, and `Zone.Identifier` propagation.
+- **Power-User Tools** — Local colour tags, persistent folder-size cache, read-only Git status (`--porcelain=v2 -z`), batch rename engine, folder organizing rules, disk usage & squarified treemap, and opt-in address-bar commands.
+
+---
+
+## 📦 Download & Quick Start
+
+1. Download **`rustyarke.exe`** (and optionally **`rustyarke-indexd.exe`** for instant whole-disk NTFS search) from [**Releases**](https://github.com/SAGEKRAVE/RustyArke/releases/latest).
+2. Verify the SHA-256 checksum against **`SHA256SUMS.txt`**:
+   ```powershell
+   Get-FileHash .\rustyarke.exe -Algorithm SHA256
+   Get-FileHash .\rustyarke-indexd.exe -Algorithm SHA256
+   ```
+3. Run **`rustyarke.exe`** directly — no installer required.
+
+### Data Locations & Side-by-Side Safety
+- **Settings:** `%APPDATA%\RustyArke`
+- **Index, logs & updates:** `%LOCALAPPDATA%\RustyArke`
+- **Isolated identifiers:** CLSID `{C4E91A72-8B3D-4F16-9A2E-7D5F0B3C8149}`, pipes `\\.\pipe\rustyarke*`, service `RustyArkeIndex`
+
+### Uninstall / Restore Explorer
+```powershell
+rustyarke.exe --uninstall                 # interactive uninstall
+rustyarke.exe --uninstall --keep-settings # remove app, keep settings
+rustyarke.exe --uninstall --dry-run       # preview removal
+rustyarke.exe --restore-explorer          # restore default Windows File Explorer
+```
+
+---
+
+## 📊 Benchmarks
+
+Measured on **Windows 11 Pro (`10.0.26300`)**, **AMD Ryzen 7 5700X (8C/16T)**, **16 GB RAM**, **D:\ (NTFS)** with Windows Defender Real-Time Protection enabled (see [docs/baseline.md](docs/baseline.md) and [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md)):
+
+| Benchmark | Baseline | RustyArke |
+|---|---|---|
+| **100,000-file folder list + sort (cold)** | `163.2 ms` (`56.16 MB` WS) — Arke | **`95.8 ms`** (`56.1 MB` WS) |
+| **100,000-file folder list + sort (warm)** | `146.2 ms` (`39.12 MB` WS) — Arke | **`92.1 ms`** (`39.2 MB` WS) |
+| **Whole-disk index (`--bench index`)** | `1,621,479` items in `37.5 s` (`145 MB` WS) | `1,520,555` items in `93.4 s`* (`122 MB` WS) |
+| **10,000 small-file copy (~40 MB)** | `42.518 s` (Windows Shell) | Uses `copyengine` (`1.614 s` `rf_win` baseline) |
+| **10,000-file ZIP extract** | `16.390 s` (`Expand-Archive`) / `3.656 s` (`tar.exe`) | **`2.747 s`** (parallel extractor) |
+
+<sub>* Ran concurrently with a background build/test run contending on disk I/O.</sub>
+
+---
+
+## 🛠 Building from Source
+
+**Prerequisites (Windows 10/11):**
 - Rust toolchain (`1.100.0-x86_64-pc-windows-msvc` pinned via `rust-toolchain.toml`)
 - Visual Studio Build Tools (MSVC `vcvars64.bat`)
 - `cargo-nextest` (for running the test suite)
 
-From a Visual Studio x64 Native Tools command prompt (or after calling `vcvars64.bat`):
-
 ```powershell
-$env:CARGO_TARGET_DIR = "D:\Apps\RustyArke\build\target"
-cargo --offline lint
 cargo --offline build --release --bin rustyarke --bin rustyarke-indexd
 cargo --offline nextest run --workspace --no-fail-fast
 ```
 
-## Benchmarks
+---
 
-Measured on **Windows 11 Pro (`10.0.26300`)**, **AMD Ryzen 7 5700X (8C/16T)**, **16 GB RAM**, **D:\ (NTFS)** with Windows Defender Real-Time Protection enabled (see [docs/baseline.md](docs/baseline.md) and [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md)):
+## 🙏 Credits & License
 
-| Benchmark | Baseline (`Arke` / `rustyfiles` / Windows) | RustyArke (`rustyarke.exe`) |
-|---|---|---|
-| **100,000-file folder list + sort (cold)** | `163.2 ms` (`56.16 MB` WS) — Arke | `95.8 ms` (`56,115,200 B` WS) |
-| **100,000-file folder list + sort (warm)** | `146.2 ms` (`39.12 MB` WS) — Arke | `92.1 ms` (`39,247,872 B` WS) |
-| **Whole-disk index (`--bench index`)** | `1,621,479` items in `37.5 s` (`145 MB` WS) — Arke | `1,520,555` items in `93.4 s`* (`122 MB` WS) |
-| **10,000 small-file copy (~40 MB)** | `42.518 s` (Windows Shell) / `1.614 s` (`rf_win`) | Uses `copyengine` (`rf_win` engine behind `CopyEngine` trait) |
-| **10,000-file ZIP extract** | `16.390 s` (`Expand-Archive`) / `3.656 s` (`tar.exe`) | `2.747 s` (Arke parallel extractor retained) |
-
-\* `--bench index` on `rustyarke.exe` ran concurrently with a background `nextest` build/test run, which contended on disk I/O.
-
-## License and Credits
-
-- **License**: [AGPL-3.0-only](LICENSE)
-- **Base project**: [Koimsurai/Arke](https://github.com/Koimsurai/Arke) (commit `7db1aaf2412e0f65cb93cb7c0c99de43bc2f611d`, `AGPL-3.0-only`)
-- **Donor project**: [gelenmedya/rustyfiles](https://github.com/gelenmedya/rustyfiles) (commit `e33accb25beb4a9f4422ac07b47e244018f9e021`, `MIT`)
-- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/PORTING_LOG.md](docs/PORTING_LOG.md) for per-file attribution and licensing details.
+- **License:** [AGPL-3.0-only](LICENSE)
+- **Maintainer:** **SAGEKRAVE** · [krave@renderfrost.com](mailto:krave@renderfrost.com)
+- **Base project:** [Koimsurai/Arke](https://github.com/Koimsurai/Arke) (`AGPL-3.0-only`)
+- **Ported engines:** [gelenmedya/rustyfiles](https://github.com/gelenmedya/rustyfiles) (`MIT`)
+- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/PORTING_LOG.md](docs/PORTING_LOG.md) for per-file attribution.
