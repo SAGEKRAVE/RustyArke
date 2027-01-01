@@ -920,7 +920,7 @@ impl Render for WhatsNewPage {
         let (title, subtitle) = self.heading();
         let sections = self.sections_shown(cx);
         let changelog = format!(
-            "{}/blob/main/{}",
+            "{}/blob/master/{}",
             build_info::SOURCE_URL,
             whats_new::changelog_file(whats_new::notes_lang())
         );
