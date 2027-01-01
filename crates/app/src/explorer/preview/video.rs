@@ -55,6 +55,11 @@ const SPEED_MIN: f64 = 0.5;
 const SPEED_MAX: f64 = 2.0;
 const SPEED_STEP: f64 = 0.25;
 const SPEED_PRESETS: [f64; 7] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+/// Subtitle overlay font size range in scaled pixels (snaps to 2px steps).
+const SUB_SIZE_MIN: f32 = 12.;
+const SUB_SIZE_MAX: f32 = 36.;
+const SUB_SIZE_STEP: f32 = 2.;
+const SUB_SIZE_DEFAULT: f32 = 18.;
 /// The controls hide after this long without activity while the video plays.
 const HIDE_AFTER: Duration = Duration::from_secs(2);
 /// A changed volume goes to the settings once it has stayed put for this long.
@@ -88,6 +93,10 @@ pub(super) struct VideoView {
     /// Separate track state for the speed slider inside the settings popover so its bounds
     /// never collide with the bottom-bar hover slider.
     speed_menu: Rc<Track>,
+    /// Separate track state for the subtitle size slider inside the settings popover.
+    subtitle_size_track: Rc<Track>,
+    /// Subtitle overlay font size in pixels.
+    subtitle_size: f32,
     /// The pointer is over the sound button: its volume slider shows.
     sound_hover: bool,
     /// The pointer is over the speed control: its speed slider shows.
@@ -274,6 +283,18 @@ fn speed_fraction(rate: f64) -> f32 {
 /// Formats a playback rate consistently with two decimals (e.g. `1.00×`, `1.50×`, `2.00×`).
 fn format_speed(rate: f64) -> String {
     format!("{rate:.2}×")
+}
+
+/// Converts a normalized slider position (`0.0..=1.0`) to a subtitle font size snapped to `2px`.
+fn snap_subtitle_size(fraction: f32) -> f32 {
+    let raw = SUB_SIZE_MIN + fraction.clamp(0., 1.) * (SUB_SIZE_MAX - SUB_SIZE_MIN);
+    ((raw / SUB_SIZE_STEP).round() * SUB_SIZE_STEP).clamp(SUB_SIZE_MIN, SUB_SIZE_MAX)
+}
+
+/// Converts a subtitle font size back to a normalized slider position (`0.0..=1.0`).
+fn subtitle_size_fraction(size: f32) -> f32 {
+    ((size.clamp(SUB_SIZE_MIN, SUB_SIZE_MAX) - SUB_SIZE_MIN) / (SUB_SIZE_MAX - SUB_SIZE_MIN))
+        .clamp(0., 1.)
 }
 
 /// Parses an `HH:MM:SS,mmm` or `HH:MM:SS.mmm` (or `MM:SS.mmm`) timestamp to seconds.
@@ -625,6 +646,8 @@ impl PreviewPane {
             volume: Rc::default(),
             speed: Rc::default(),
             speed_menu: Rc::default(),
+            subtitle_size_track: Rc::default(),
+            subtitle_size: SUB_SIZE_DEFAULT,
             sound_hover: false,
             speed_hover: false,
             settings_open: false,
@@ -1006,6 +1029,7 @@ impl PreviewPane {
             || view.volume.dragging.get()
             || view.speed.dragging.get()
             || view.speed_menu.dragging.get()
+            || view.subtitle_size_track.dragging.get()
             || view.sound_hover
             || view.speed_hover
             || view.settings_open;
@@ -1075,6 +1099,19 @@ impl PreviewPane {
     fn video_set_rate(&mut self, fraction: f32, cx: &mut Context<Self>) {
         let rate = snap_speed(fraction);
         self.video_set_rate_value(rate, cx);
+    }
+
+    fn video_set_subtitle_size(&mut self, fraction: f32, cx: &mut Context<Self>) {
+        let size = snap_subtitle_size(fraction);
+        let Some(view) = self.previewer.video.as_mut() else {
+            return;
+        };
+        if (view.subtitle_size - size).abs() < f32::EPSILON {
+            return;
+        }
+        view.subtitle_size = size;
+        self.video_activity(cx);
+        cx.notify();
     }
 
     fn video_set_rate_value(&mut self, rate: f64, cx: &mut Context<Self>) {
@@ -1385,7 +1422,7 @@ impl PreviewPane {
                         .py(theme::s_4())
                         .rounded(theme::r_4())
                         .bg(theme::video_tip())
-                        .text_size(theme::fs_15())
+                        .text_size(theme::scaled_px(view.subtitle_size))
                         .text_color(theme::video_ink())
                         .text_center()
                         .child(text.to_owned()),
@@ -1882,11 +1919,49 @@ impl PreviewPane {
                                 &view.speed_menu,
                                 speed_fraction(play.playback_rate),
                                 SPEED_PRESETS.len(),
-                                this,
+                                this.clone(),
                                 |this, fraction, cx| this.video_set_rate(fraction, cx),
                             )),
                     )
                     .child(speed_pills),
+            )
+            .child(divider())
+            .child(
+                div()
+                    .px(theme::s_4())
+                    .flex()
+                    .flex_col()
+                    .gap(theme::s_6())
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .text_color(theme::video_ink_muted())
+                                    .child("Subtitle size"),
+                            )
+                            .child(
+                                div()
+                                    .font_weight(theme::FW_STRONG)
+                                    .text_color(theme::video_ink())
+                                    .child(format!("{:.0} px", view.subtitle_size)),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .id("ql-video-settings-sub-size")
+                            .h(theme::scaled_px(18.))
+                            .relative()
+                            .child(track_with_ticks(
+                                &view.subtitle_size_track,
+                                subtitle_size_fraction(view.subtitle_size),
+                                7,
+                                this,
+                                |this, fraction, cx| this.video_set_subtitle_size(fraction, cx),
+                            )),
+                    ),
             )
             .into_any_element()
     }

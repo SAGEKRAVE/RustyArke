@@ -211,7 +211,7 @@ impl Render for HashView {
         div()
             .size_full()
             .p(theme::s_20())
-            .bg(theme::paper())
+            .bg(theme::card())
             .text_color(theme::text())
             .flex()
             .flex_col()
@@ -364,6 +364,12 @@ impl Render for HashView {
 }
 
 fn compute_hashes(path: &PathBuf, cancel: &AtomicBool) -> Result<HashResults, String> {
+    if path.is_dir() {
+        return Err(
+            "Select a single file to compute checksums — folders cannot be hashed directly."
+                .to_owned(),
+        );
+    }
     let mut file = File::open(path).map_err(|e| format!("Could not open file: {e}"))?;
     let mut md5_ctx = md5::Context::new();
     let mut sha256_ctx = Sha256::new();

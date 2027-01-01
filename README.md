@@ -31,18 +31,36 @@ Maintained by **SAGEKRAVE** · [krave@renderfrost.com](mailto:krave@renderfrost.
 
 ## 📸 Screenshots
 
-<p align="center">
-  <img src="docs/screenshots/home.png" alt="RustyArke Home" width="49%" />
-  <img src="docs/screenshots/split-view.png" alt="RustyArke Split View" width="49%" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/quick-look-player.png" alt="Quick Look Video Player" width="49%" />
-  <img src="docs/screenshots/appearance-settings.png" alt="Appearance Settings" width="49%" />
-</p>
+<div align="center">
+  <img src="docs/screenshots/split-view.png" alt="RustyArke Split View" width="100%" />
+  <br />
+  <sub><b>Dual-Pane Split View</b> — independent tabs, instant navigation, and GPU-rendered dark theme</sub>
+</div>
 
-| Home & Drives | Split View | Quick Look Player | Appearance Settings |
-|:---:|:---:|:---:|:---:|
-| Fast dashboard with Favorites & storage bars | Dual-pane browsing with independent tabs | Built-in video player with snappy speed slider & subtitles | Light/Dark/System themes, accent colors & Mica |
+<br />
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/screenshots/home.png" alt="RustyArke Home" width="100%" />
+      <br />
+      <b>Home & Drives</b><br />
+      <sub>Favorites & live storage bars</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/screenshots/quick-look-player.png" alt="Quick Look Video Player" width="100%" />
+      <br />
+      <b>Quick Look Player</b><br />
+      <sub>Snappy speed slider & live subtitles</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/screenshots/appearance-settings.png" alt="Appearance Settings" width="100%" />
+      <br />
+      <b>Appearance Settings</b><br />
+      <sub>Themes, accents & Mica backdrop</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
