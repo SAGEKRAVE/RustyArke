@@ -29,6 +29,45 @@ Maintained by **SAGEKRAVE** · [krave@renderfrost.com](mailto:krave@renderfrost.
 
 ---
 
+## 🎨 Feature Highlights
+
+<div align="center">
+  <img src="docs/features/video-player.jpg" alt="Quick Look Video Player" width="100%" />
+</div>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/features/privacy-updates.jpg" alt="Offline Privacy & Signed Updates" width="100%" />
+      <br />
+      <b>Offline Privacy & Signed Updates</b><br />
+      <sub>One master offline switch + minisign-verified in-app updates</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/features/power-tools.jpg" alt="Split View & Checksums" width="100%" />
+      <br />
+      <b>Dual-Pane Split View & Checksums</b><br />
+      <sub>Side-by-side browsing with instant MD5 / SHA-256 / SHA-512 verify</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/features/vault-treemap.jpg" alt="Disk Usage Treemap & Encrypted Vault" width="100%" />
+      <br />
+      <b>Disk Usage Treemap & Vault</b><br />
+      <sub>Squarified disk usage map + AES-256 encrypted local vault</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/features/batch-rename.jpg" alt="Batch Rename Engine" width="100%" />
+      <br />
+      <b>Batch Rename with Live Preview</b><br />
+      <sub>Safe dry-run diffs before renaming a single file on disk</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## 📸 Screenshots
 
 <div align="center">
